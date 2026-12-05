@@ -55,6 +55,10 @@ RETURNING id AS reinforcement \gset
 INSERT INTO c_repair_works (name, version_no, work_code, volume, status, project_id, work_type_id, element_id)
 VALUES ('Подготовить соседний проём', 1, 'PREP_NEXT', 1, 'PLANNED', :project, :preparation_type, :window);
 
+INSERT INTO c_repair_works (name, version_no, work_code, volume, status, project_id, work_type_id, element_id, contractor_id)
+VALUES ('Замерить оконный проём', 1, 'MEASURE', 1, 'ASSIGNED', :project, :preparation_type, :window, :contractor),
+       ('Защитить подоконник', 1, 'PROTECT_SILL', 1, 'ASSIGNED', :project, :preparation_type, :window, :contractor);
+
 INSERT INTO c_work_dependencies (predecessor_id, successor_id)
 VALUES (:preparation, :reinforcement), (:reinforcement, :replacement);
 

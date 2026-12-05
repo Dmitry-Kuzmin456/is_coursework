@@ -175,9 +175,6 @@ CREATE INDEX c_repair_works_ready_idx
 CREATE INDEX c_bids_tender_price_idx
     ON c_bids (tender_id, price);
 
-CREATE INDEX c_acceptances_work_date_idx
-    ON c_acceptances (work_id, acceptance_date DESC, id DESC);
-
 CREATE FUNCTION increment_project_version() RETURNS trigger
 LANGUAGE plpgsql
 AS $$
@@ -278,6 +275,55 @@ BEGIN
 
     INSERT INTO s466402.c_acceptances (work_id, expert_id, acceptance_date, result, remarks, correction_deadline)
     VALUES (p_work_id, p_expert_id, CURRENT_DATE, p_result, p_remarks, p_correction_deadline);
+END;
+$$;
+
+CREATE FUNCTION accept_work_and_check_project(p_work_id bigint, p_expert_id bigint)
+RETURNS TABLE (
+    project_id bigint,
+    version_no integer,
+    accepted_count bigint,
+    remaining_count bigint,
+    ready_to_close boolean,
+    unlocked_works bigint[]
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    CALL s466402.register_acceptance(p_work_id, p_expert_id, 'ACCEPTED');
+
+    SELECT project.id, project.current_version
+    INTO project_id, version_no
+    FROM s466402.c_repair_works AS work
+    JOIN s466402.c_repair_projects AS project ON project.id = work.project_id
+    WHERE work.id = p_work_id;
+
+    SELECT COUNT(*) FILTER (WHERE work.status = 'ACCEPTED'),
+           COUNT(*) FILTER (WHERE work.status NOT IN ('ACCEPTED', 'CANCELLED'))
+    INTO accepted_count, remaining_count
+    FROM s466402.c_repair_works AS work
+    WHERE work.project_id = accept_work_and_check_project.project_id
+      AND work.version_no = accept_work_and_check_project.version_no;
+
+    ready_to_close := accepted_count > 0 AND remaining_count = 0;
+
+    SELECT COALESCE(array_agg(successor.id ORDER BY successor.id), ARRAY[]::bigint[])
+    INTO unlocked_works
+    FROM s466402.c_work_dependencies AS dependency
+    JOIN s466402.c_repair_works AS successor ON successor.id = dependency.successor_id
+    WHERE dependency.predecessor_id = p_work_id
+      AND successor.project_id = accept_work_and_check_project.project_id
+      AND successor.version_no = accept_work_and_check_project.version_no
+      AND successor.status = 'ASSIGNED'
+      AND NOT EXISTS (
+          SELECT 1
+          FROM s466402.c_work_dependencies AS other_dependency
+          JOIN s466402.c_repair_works AS predecessor ON predecessor.id = other_dependency.predecessor_id
+          WHERE other_dependency.successor_id = successor.id
+            AND predecessor.status <> 'ACCEPTED'
+      );
+
+    RETURN NEXT;
 END;
 $$;
 

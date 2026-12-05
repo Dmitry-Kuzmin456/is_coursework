@@ -4,6 +4,7 @@ BEGIN;
 
 DROP FUNCTION IF EXISTS s466402.ready_repair_works(bigint, bigint);
 DROP FUNCTION IF EXISTS s466402.tender_bids(bigint);
+DROP FUNCTION IF EXISTS s466402.accept_work_and_check_project(bigint, bigint);
 DROP PROCEDURE IF EXISTS
     s466402.register_acceptance(bigint, bigint, s466402.c_acceptance_result, text, date),
     s466402.register_acceptance(bigint, bigint, text, text, date);
