@@ -1,4 +1,5 @@
 @startuml
+!pragma layout elk
 title РемКомСтрой — репозитории и PostgreSQL-адаптер
 skinparam linetype ortho
 skinparam defaultFontName Arial
@@ -8,21 +9,17 @@ skinparam roundCorner 8
 skinparam ArrowColor #42546D
 hide empty members
 
-interface RepairRepository <<Repository>> #F2ECFA
-interface TenderRepository <<Repository>> #F2ECFA
-interface AcceptanceRepository <<Repository>> #F2ECFA
-interface Stage2Repository <<Repository>> #F2ECFA
-class RepairRepositoryImpl #FFF4DC {
+class RepairRepository #FFF4DC {
   +lockProject(projectId, lock): Project
-  +findReadyWorks(contractorId, projectId, version): List<ReadyWork>
+  +findReadyWorks(contractorId, projectId, version): List<ReadyRow>
   +findCurrentWork(projectId, version, workCode): Work
 }
-class TenderRepositoryImpl #FFF4DC {
-  +latestOffers(tenderId): List<Input>
+class TenderRepository #FFF4DC {
+  +latestOffers(tenderId): List<CandidateRow>
   +appendBid(tenderId, contractorId, price, days, start, warranty): long
 }
-class AcceptanceServiceImpl #E5F3EE
-class Stage2RepositoryImpl <<Adapter>> #FFF4DC {
+class AcceptanceService #E5F3EE
+class Stage2Repository <<Adapter>> #FFF4DC {
   +readyWorks(contractorId, projectId): List<ReadyRow>
   +tenderOffers(tenderId): List<OfferRow>
   +registerRework(decision: ReworkDecision)
@@ -39,20 +36,16 @@ interface "javax.sql.DataSource" as DataSource <<WildFly JTA>> #F2ECFA
 class RepairWorkEntity <<Entity>> #F6F8FC
 class SqlQueries #FFF4DC
 
-RepairRepositoryImpl ..|> RepairRepository
-TenderRepositoryImpl ..|> TenderRepository
-RepairRepositoryImpl --> Stage2Repository
-TenderRepositoryImpl --> Stage2Repository
-AcceptanceServiceImpl --> AcceptanceRepository
-Stage2Repository --|> AcceptanceRepository
-Stage2RepositoryImpl ..|> Stage2Repository
-Stage2RepositoryImpl ..> Stage2Routines : вызовы PL/pgSQL
-RepairRepositoryImpl --> EntityManager
-TenderRepositoryImpl --> SqlQueries
+RepairRepository --> Stage2Repository
+TenderRepository --> Stage2Repository
+AcceptanceService --> Stage2Repository
+Stage2Repository ..> Stage2Routines : вызовы PL/pgSQL
+RepairRepository --> EntityManager
+TenderRepository --> SqlQueries
 SqlQueries --> EntityManager
-RepairRepositoryImpl ..> RepairWorkEntity
+RepairRepository ..> RepairWorkEntity
 
 EntityManager ..> DataSource : JTA DataSource
-Stage2RepositoryImpl --> EntityManager : createNativeQuery
+Stage2Repository --> EntityManager : createNativeQuery
 
 @enduml

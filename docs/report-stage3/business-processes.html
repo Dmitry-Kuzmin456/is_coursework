@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>РемКомСтрой — бизнес-процессы и бэкенд</title>
+<style>
+:root{color-scheme:light;--text:#17283a;--muted:#485b6c;--line:#cfd9e3;--fill:#f1f5f8;--accent:#094e79;--paper:#fff;--code:#eaf2f8}
+*{box-sizing:border-box}html{scroll-padding-top:1rem}body{margin:0;color:var(--text);background:var(--paper);font:16px/1.58 system-ui,-apple-system,sans-serif}main,header,footer{max-width:1120px;padding-inline:clamp(16px,4vw,48px);margin-inline:auto}header{padding-top:2.5rem;padding-bottom:1.6rem}h1,h2,h3{line-height:1.18;margin:0 0 .75rem;letter-spacing:-.02em}h1{font-size:clamp(2rem,4vw,3rem)}h2{font-size:clamp(1.5rem,3vw,2rem)}h3{font-size:1.17rem;margin-top:1.35rem}p,ul,ol{margin:.5rem 0 1rem}li+li{margin-top:.45rem}.lead{max-width:80ch;font-size:1.12rem;color:var(--muted)}nav ul{display:flex;flex-wrap:wrap;gap:.45rem .8rem;list-style:none;padding:0;margin:1.25rem 0 0}nav li+li{margin:0}nav a{display:block;border:1px solid var(--line);padding:.32rem .62rem;border-radius:4px}a{color:var(--accent);text-underline-offset:.18em}a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}section{border-top:1px solid var(--line);padding:1.8rem 0}code,pre{font:0.91em/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}code{background:var(--code);padding:.08em .25em;border-radius:3px;overflow-wrap:anywhere}pre{background:var(--fill);padding:.9rem 1rem;border:1px solid var(--line);border-radius:4px;overflow:auto;tab-size:2}pre code{font-size:inherit;background:transparent;padding:0}.note{border-left:3px solid var(--accent);padding:.55rem .85rem;background:var(--fill)}.note p{margin:.3rem 0}.diagram{display:grid;grid-template-columns:repeat(4,minmax(0,1fr) max-content) minmax(0,1fr);align-items:stretch;gap:.4rem;list-style:none;padding:0}.diagram li{margin:0;background:var(--fill);border:1px solid var(--line);border-radius:4px;padding:.55rem .7rem}.diagram .arrow{display:flex;align-items:center;justify-content:center;background:transparent;border:0;padding:0 .1rem;color:var(--accent);font-weight:bold}.table-wrap{overflow:auto;margin:.8rem 0 1rem}table{border-collapse:collapse;width:100%;text-align:left}th,td{border-bottom:1px solid var(--line);padding:.56rem .64rem;vertical-align:top}th{background:var(--fill)}td:first-child{min-width:120px}.steps{padding-left:1.6rem}.steps>li{padding-left:.2rem;margin-bottom:.85rem}.steps p{margin:.18rem 0 .35rem}.endpoint{border-bottom:1px solid var(--line);padding:.55rem 0}.endpoint:target{outline:2px solid var(--accent);outline-offset:3px}.endpoint summary{cursor:pointer;padding:.1rem .25rem}.endpoint summary strong{font-size:.83rem;margin-right:.2rem}.endpoint p{margin:.5rem .85rem}.endpoint .table-wrap{margin:.5rem .85rem}.http-status{color:var(--muted)}footer{border-top:1px solid var(--line);padding-block:1.15rem 2rem;color:var(--muted)}@media(max-width:890px){.diagram{grid-template-columns:1fr;gap:.2rem}.diagram .arrow{transform:rotate(90deg)}}@media(max-width:620px){main,header,footer{padding-inline:1rem}th,td{padding:.37rem}td:first-child{min-width:0}}@media print{body{font-size:10pt}a{color:inherit}section{padding:1rem 0}h2,h3{break-after:avoid}.table-wrap{overflow:visible}pre{white-space:pre-wrap}tr{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+<h1>РемКомСтрой<br>Бизнес-процессы и бэкенд</h1>
+<p class="lead">Четыре прецедента из отчёта первого этапа, их реализация в Jakarta EE и PostgreSQL, контракты Swagger и разбор сценария от заявки до закрытия проекта.</p>
+<nav aria-label="Содержание"><ul>
+<li><a href="#model">Роли и архитектура</a></li><li><a href="#u1">U1 · Провести ремонт</a></li><li><a href="#u2">U2 · Провести тендер</a></li><li><a href="#u3">U3 · Принять этап</a></li><li><a href="#u4">U4 · Скрытый дефект</a></li><li><a href="#support">Вход и справочники</a></li><li><a href="#swagger">Пример в Swagger</a></li><li><a href="#storage">Хранение и SQL</a></li><li><a href="#coverage">Требования и проверка</a></li><li><a href="#api">51 маршрут API</a></li>
+</ul></nav>
+</header>
+<main>
+<section id="model">
+<h2>Роли, данные и архитектура</h2>
+<p>У зарегистрированного объекта есть дерево элементов. Заявка относится к конкретному элементу. Из заявки строится граф работ, в котором ребро означает «предшественник должен быть принят раньше преемника». Проект хранит номер актуальной версии графа. У работы есть числовой <code>id</code> внутри версии и <code>workCode</code>, по которому та же работа узнаётся после копирования в новую версию.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Кто</th><th scope="col">За что отвечает</th></tr></thead><tbody>
+<tr><td>Администратор <code>ADMIN</code></td><td>Ведёт справочники объектов и подрядчиков, создаёт заявку, утверждает граф, открывает тендер и назначает победителя, публикует изменения, следит за сроками и закрывает проект.</td></tr>
+<tr><td>Технический эксперт <code>EXPERT</code></td><td>Ведёт правила зависимостей, подтверждает состав плана, рассматривает скрытые дефекты, принимает работы или возвращает их на доработку.</td></tr>
+<tr><td>Подрядчик <code>CONTRACTOR</code></td><td>Отвечает на приглашения от имени активной компании, подаёт предложения, запускает назначенные этапы, ведёт журнал, сообщает о дефектах и передаёт результат на приёмку.</td></tr>
+</tbody></table></div>
+<ol class="diagram" aria-label="Путь запроса между слоями"><li>Swagger / клиент<br><small>HTTP и JSON</small></li><li class="arrow" aria-hidden="true">→</li><li>API<br><small>DTO и контекст запроса</small></li><li class="arrow" aria-hidden="true">→</li><li>Сервис<br><small>команда и бизнес-правила</small></li><li class="arrow" aria-hidden="true">→</li><li>Репозиторий<br><small>JPA, параметры и строки результата</small></li><li class="arrow" aria-hidden="true">→</li><li>PostgreSQL<br><small>таблицы и PL/pgSQL</small></li></ol>
+<div class="table-wrap"><table><thead><tr><th scope="col">Компонент</th><th scope="col">Ответственность и данные на границе</th></tr></thead><tbody>
+<tr><td><code>api</code></td><td>Ресурсы <code>*Api</code> в пакете <code>api</code> объявляют маршруты JAX-RS, получают параметры пути и пользователя из <code>SecurityContext</code>, принимают DTO из <code>schema</code> и формируют HTTP-ответ. Например, <code>HttpMapper.toCommand(Repair_schema.CreateProjectRequest)</code> преобразует DTO заявки в <code>RepairService.Request</code>.</td></tr>
+<tr><td><code>schema</code></td><td>Форматы HTTP-запросов и ответов. Например, <code>WorkJournal_schema.UploadRequest</code> описывает имя, тип и содержимое файла в Base64.</td></tr>
+<tr><td><code>model</code></td><td>В <code>Plan</code> находятся работы, зависимости и расписание. <code>RepairProjectEntity</code> и <code>RepairWorkEntity</code> связывают объекты с таблицами через JPA.</td></tr>
+<tr><td><code>service</code></td><td>Сервисы проверяют роли, принадлежность, статусы и условия переходов. Они управляют транзакциями и работают с командами и результатами сервиса. <code>DependencyPlanner.schedule()</code> вычисляет даты по графу, <code>BidRanking.rank()</code> оценивает предложения, <code>AcceptancePolicy.checkSubmission()</code> проверяет комплект передачи.</td></tr>
+<tr><td><code>repo</code></td><td>Репозиторий принимает ключи и данные записи и возвращает типизированные строки. <code>RepairRepository.lockProject()</code> читает JPA-сущность проекта с блокировкой, <code>Stage2Repository.acceptWork()</code> вызывает исходную функцию PL/pgSQL через JPA. <code>SqlQueries.query()</code> связывает параметры служебных SQL-запросов отдельно от текста.</td></tr>
+</tbody></table></div>
+<p>Внутри <code>service</code> классы сгруппированы по задачам. <code>plan</code> объединяет создание и расчёт плана, его версии и скрытые дефекты. <code>tender</code>, <code>acceptance</code>, <code>journal</code> и <code>monitoring</code> отвечают за отдельные процессы. Вход и права находятся в <code>auth</code>, справочники в <code>catalog</code>, аудит в <code>audit</code>, общие проверки ввода в <code>validation</code>.</p>
+<h3>Паттерны в коде</h3>
+<ul>
+<li><strong>Repository.</strong> Сервис обращается к операциям репозитория через его публичные методы и типы данных. Например, <code>AcceptanceService.acceptWork()</code> передаёт <code>Stage2Repository.AcceptanceTarget</code>, а <code>Stage2Repository.acceptWork()</code> знает имя функции PostgreSQL и преобразует её результат.</li>
+<li><strong>Strategy.</strong> <code>BidRanking.Criterion.measure()</code> применяет формулу конкретного критерия. <code>BidRanking.rank()</code> применяет одинаковый алгоритм нормализации, независимо от того, переданы цена, длительность или показатели истории.</li>
+<li><strong>Factory.</strong> <code>PlanVersionFactory.copy()</code> создаёт новую версию из существующего графа, карта ID связывает старые и новые работы. Сервис изменения использует её для переноса тендеров.</li>
+<li><strong>Mapper и Interceptor.</strong> <code>HttpMapper.toResponse(AcceptanceSummary)</code> преобразует результат сервиса в DTO, а <code>WorkflowAuditInterceptor.record()</code> фиксирует успешные бизнес-операции через единый перехватчик.</li>
+</ul>
+<p>Проект проходит состояния <code>DRAFT → IN_PROGRESS → COMPLETED</code>. Работа проходит состояния <code>PLANNED → ASSIGNED → IN_PROGRESS → ON_ACCEPTANCE → ACCEPTED</code>. Между передачей и принятием возможен цикл <code>ON_ACCEPTANCE → REWORK → ON_ACCEPTANCE</code>. Статус <code>ASSIGNED</code> означает назначение компании. Возможность начать определяется ещё и принятием всех предшественников и отсутствием блокировки дефектом.</p>
+</section>
+<section id="u1">
+<h2>U1 · Провести ремонт</h2>
+<p><strong>Первый этап, § 4.2.</strong> Администратор регистрирует заявку на элемент объекта, эксперт подтверждает состав, администратор утверждает план. После назначения исполнителя по U2 подрядчик начинает доступную работу и ведёт журнал. U4 расширяет этот процесс, если найден скрытый дефект.</p>
+<p><strong>Предусловия.</strong> Есть объект, элемент, начальный вид работы и технологические правила. У участников есть нужные роли. Начать этап сможет представитель назначенной активной компании.</p>
+<ol class="steps">
+<li><strong>Создать заявку и черновой граф.</strong> <a href="#api-repair_create"><code>POST /projects</code></a>. <code>RepairApi.create()</code> принимает название, дефект, приоритет, элемент, вид, объём, длительность и необязательный желаемый срок. <code>RepairService.createRequest()</code> проверяет <code>ADMIN</code>, наличие элемента, приоритет и числовые поля. <code>WorkScopeBuilder.expand()</code> обходит правила по связанным типам, создаёт по одной работе на вид на исходном элементе и ставит ребро <code>BEFORE</code> или <code>AFTER</code>. Связанные работы получают начальные объём и длительность 1. <code>DependencyPlanner.schedule()</code> проверяет граф. <code>PlanRepository.createProject()</code>, <code>PlanRepository.insertWork()</code> и <code>PlanRepository.addDependency()</code> сохраняют заявку, работы версии 1 и связи. Ответ <code>201</code> содержит <code>projectId</code>, <code>version</code>, <code>graph</code> и <code>schedule</code>.</li>
+<li><strong>Подтвердить состав.</strong> <a href="#api-repair_confirm"><code>POST /projects/{projectId}/plan/confirm</code></a>. <code>RepairApi.confirm()</code> передаёт ID проекта. <code>RepairService.confirmScope()</code> проверяет роль эксперта и состояние черновика под блокировкой. <code>PlanRepository.confirm()</code> записывает эксперта и время подтверждения версии в <code>c_plan_approvals</code>. Ответ <code>204</code>.</li>
+<li><strong>Утвердить план.</strong> <a href="#api-repair_approve"><code>POST /projects/{projectId}/plan/approve</code></a>. <code>RepairApi.approve()</code> вызывает <code>RepairService.approvePlan()</code> для администратора. <code>PlanRepository.approve()</code> требует подтверждение эксперта. <code>PlanRepository.saveSchedule()</code> сохраняет плановые даты, <code>PlanRepository.projectStatus()</code> переводит проект из <code>DRAFT</code> в <code>IN_PROGRESS</code>. Теперь можно открыть тендер на свободные работы.</li>
+<li><strong>Рассчитать и прочитать график.</strong> <code>DependencyPlanner.schedule()</code> обходит граф в топологическом порядке. Дата старта каждой работы учитывает базовую дату, заданную дату начала и самые поздние окончания предшественников. Работы без взаимной зависимости могут выполняться параллельно. Длительность прибавляется в календарных днях. Путь восстанавливается от этапа с самым поздним окончанием. <a href="#api-repair_plan"><code>GET /projects/{projectId}/plan?version=N</code></a> читает граф выбранной версии через <code>RepairService.viewPlan()</code>, а даты в этом ответе рассчитываются заново от текущей даты. Для просмотра сохранённых плановых и фактических дат используется <a href="#api-monitoring_status">статус проекта</a>. <code>requestedFinishOn</code> хранится в заявке как желаемый срок.</li>
+<li><strong>Найти доступные этапы и начать работу.</strong> <a href="#api-repair_listReadyWorks"><code>GET /projects/{projectId}/ready-works</code></a> возвращает только доступные работы компании. <code>RepairService.listReadyWorks()</code> и <code>RepairService.startWork()</code> используют <code>RepairRepository.findReadyWorks()</code>. Он вызывает <code>Stage2Repository.readyWorks()</code> и отбирает актуальную версию. <code>PlanRepository.blockedWorks()</code> вычисляет дополнительные блокировки от дефектов. При <a href="#api-repair_start"><code>POST /projects/{projectId}/start/{workCode}</code></a> сервис повторяет проверку под блокировкой проекта, меняет <code>ASSIGNED</code> на <code>IN_PROGRESS</code> и через <code>PlanRepository.start()</code> записывает фактический старт.</li>
+<li><strong>Вести журнал и прикладывать файлы.</strong> <a href="#api-workjournal_append">Запись журнала</a> содержит дату, описание, объём и материалы. <a href="#api-workjournal_upload">Вложение</a> передаётся как JSON с <code>kind</code>, <code>fileName</code>, <code>mediaType</code> и <code>base64</code>. <code>HttpMapper.toCommand(WorkJournal_schema.UploadRequest)</code> декодирует Base64. <code>WorkJournalService.append()</code> и <code>WorkJournalService.upload()</code> проверяют, что этап в работе или на доработке и назначен компании пользователя. <code>WorkJournalRepository.append()</code> и <code>WorkJournalRepository.upload()</code> пишут строки журнала и байты файла. Система принимает <code>PHOTO</code>, <code>ACT</code> и <code>TEST_REPORT</code>. Лимит файла — 20 МиБ.</li>
+<li><strong>Контролировать сроки.</strong> <code>DelayMonitor.recordOverdueWorks()</code> запускается каждые пять минут. <code>MonitoringService.scanDelays()</code> делегирует <code>MonitoringRepository.scanDelays()</code>: для незавершённых работ актуальных версий с истёкшим плановым окончанием создаётся уведомление автору проекта. Уникальность пары «работа, получатель» с плановым сроком предотвращает дубли. Администратор получает непрочитанные записи в <a href="#api-monitoring_alerts"><code>GET /monitoring/alerts</code></a> и отмечает их прочитанными через <a href="#api-monitoring_markRead">отдельный маршрут</a>.</li>
+</ol>
+<p><strong>Ветвления и результат.</strong> Цикл в графе или недоступный этап дают <code>409</code>. Если элемент отсутствует, его сначала добавляют в справочник. Утверждение до подтверждения экспертом даёт <code>409</code>. В результате сохраняются заявка, граф и расписание, а после назначения и допуска работы появляется фактическая дата старта. Для приёмки применяется U3, для изменения состава — U4.</p>
+</section>
+<section id="u2">
+<h2>U2 · Провести тендер</h2>
+<p><strong>Первый этап, § 1.6 и § 4.2.</strong> Администратор объявляет тендер, подрядчики отвечают и предлагают условия, система ранжирует предложения, администратор выбирает победителя. Рейтинг используется как рекомендация. Проект должен быть утверждён, а компания должна иметь специализации всех работ лота.</p>
+<ol class="steps">
+<li><strong>Сформировать лот.</strong> <a href="#api-tender_create"><code>POST /tenders/projects/{projectId}</code></a> принимает <code>name</code>, <code>deadline</code> и <code>workIds</code>. <code>TenderApi.create()</code> читает DTO. <code>TenderService.createTender()</code> проверяет роль, актуальность версии, срок в будущем и доступность работ в статусе <code>PLANNED</code>. <code>TenderService.open()</code> поручает <code>TenderRepository.insert()</code> создать тендер, <code>TenderRepository.addWork()</code> связать работы и <code>TenderRepository.inviteEligible()</code> создать приглашения подходящим активным компаниям. Ответ содержит <code>tenderId</code> и <code>invited</code>. Список работ формирует администратор.</li>
+<li><strong>Получить приглашение и ответить.</strong> <a href="#api-tender_invitations"><code>GET /tenders/invitations</code></a> показывает приглашения компании пользователя по тендерам со статусом <code>OPEN</code>. <a href="#api-tender_respond"><code>POST /tenders/{id}/invitation</code></a> принимает <code>accepted</code> и причину отказа. <code>TenderService.respond()</code> проверяет, что приём ещё открыт. <code>TenderRepository.respond()</code> записывает <code>ACCEPTED</code> или <code>DECLINED</code>, фиксирует причину отказа и время. Пока приём открыт, этот ответ можно изменить. Приглашения хранятся внутри системы.</li>
+<li><strong>Подать и обновить предложение.</strong> <a href="#api-tender_bid"><code>POST /tenders/{id}/bids</code></a> принимает <code>price</code>, <code>durationDays</code>, <code>startDate</code>, <code>warrantyMonths</code>. <code>TenderService.submitBid()</code> проверяет срок, принятие приглашения, специализацию и числовые ограничения. <code>TenderRepository.appendBid()</code> вставляет новую строку <code>c_bids</code> даже при повторной подаче. Предыдущая остаётся в истории.</li>
+<li><strong>Рассчитать рейтинг после дедлайна.</strong> <a href="#api-tender_rank"><code>POST /tenders/{id}/ranking</code></a> принимает объект весов. <code>TenderService.rankBids()</code> проверяет срок и роль, <code>TenderRepository.latestOffers()</code> отбирает по последней версии каждого принявшего приглашение, загружает условия через <code>Stage2Repository.tenderOffers()</code> и добавляет историю подрядчика. Сервис повторно проверяет соответствие специализациям. <code>BidRanking.rank()</code> суммирует <code>вес × значение / максимум по кандидатам</code> для критериев с ненулевым максимумом. Ниже балл — выше место. При равном балле используется меньший <code>bidId</code>. Для цены, длительности, просрочек, доработок и гарантийных обращений веса по умолчанию равны 40, 25, 15, 15 и 5 соответственно. <code>TenderRepository.saveRanking()</code> сохраняет веса, входные данные, баллы и места для каждого запуска. Тендер становится <code>UNDER_REVIEW</code>.</li>
+<li><strong>Предварительно оценить назначение.</strong> <a href="#api-tender_preview"><code>GET /tenders/{id}/bids/{bidId}/preview</code></a>. <code>TenderService.previewAward()</code> берёт цену лота, подставляет дату доступности и длительность предложения для его работ, сохраняет ограничения уже назначенных исполнителей при расчёте и возвращает прогноз графика без записи назначения. В <code>price</code> возвращается цена выбранного предложения.</li>
+<li><strong>Выбрать победителя.</strong> <a href="#api-tender_winner"><code>POST /tenders/{id}/winner</code></a>. <code>TenderService.selectWinner()</code> проверяет место, требует <code>justification</code> для выбора ниже первого места и повторно проверяет компанию. <code>PlanRepository.assign()</code> назначает её работам лота и переводит их в <code>ASSIGNED</code>. <code>TenderRepository.recordWinner()</code> фиксирует победу, обоснование и статус <code>CLOSED</code>. График пересчитывается с датами предложений и сохраняется в одной транзакции с назначением.</li>
+</ol>
+<p><strong>Альтернативы.</strong> При отсутствии подходящих компаний тендер может иметь <code>invited: 0</code>. Администратор обновляет специализации, повторяет <a href="#api-tender_invite">приглашение</a> до срока или <a href="#api-tender_cancel">отменяет лот</a> и открывает другой. <code>TenderService.refuseAward()</code> даёт победителю отказаться до старта назначенных работ. <code>PlanRepository.unassign()</code> возвращает их в <code>PLANNED</code>, старый тендер отменяется, лот открывается заново со сроком семь дней. Реализован повторный тендер. Счётчики просрочек, доработок и гарантийных обращений берутся из БД как количества событий.</p>
+</section>
+<section id="u3">
+<h2>U3 · Принять этап ремонта</h2>
+<p><strong>Первый этап, § 4.2.</strong> Подрядчик сдаёт выполненный объём и материалы, эксперт принимает результат или даёт замечания, затем администратор закрывает проект, когда все обязательные работы приняты.</p>
+<ol class="steps">
+<li><strong>Проверить комплект и передать этап.</strong> <a href="#api-acceptance_submit"><code>POST /projects/{projectId}/works/{workCode}/submit</code></a> принимает <code>evidenceIds</code>. <code>AcceptanceApi.submit()</code> добавляет из запроса пользователя, проект и код работы, формируя <code>AcceptanceCommand.Submit</code>. <code>AcceptanceService.submitForAcceptance()</code> блокирует проект, проверяет владельца, актуальную версию, статус <code>IN_PROGRESS</code> или <code>REWORK</code> и доступность этапа. <code>AcceptancePolicy.checkSubmission()</code> требует, чтобы выбранные файлы принадлежали работе и включали фото, акт и результат испытаний, а суммарный объём из журнала был не меньше плана. <code>WorkJournalRepository.submit()</code> фиксирует новую передачу и связь с файлами. Работа получает <code>ON_ACCEPTANCE</code>, фиксируется окончание выполнения, клиент получает <code>submissionId</code>. Неполный комплект, недостающий объём или блокировка дают <code>409</code>.</li>
+<li><strong>Принять этап.</strong> <a href="#api-acceptance_acceptWork"><code>POST /projects/{projectId}/works/{workCode}/accept</code></a> без тела. <code>AcceptanceApi.acceptWork()</code> собирает <code>AcceptanceCommand.Accept</code>. <code>AcceptanceService.acceptWork()</code> проверяет роль эксперта, статус <code>ON_ACCEPTANCE</code> и отсутствие блокировок. <code>Stage2Repository.acceptWork()</code> вызывает <code>s466402.accept_work_and_check_project</code> с ID работы и эксперта. PostgreSQL сохраняет результат приёмки, переводит этап в <code>ACCEPTED</code>, считает принятые и оставшиеся работы и находит доступных преемников. Сервис убирает из этого списка этапы, заблокированные запросами на изменение. <code>HttpMapper.toResponse(AcceptanceSummary)</code> формирует JSON.</li>
+<li><strong>Вернуть на доработку.</strong> <a href="#api-acceptance_returnForRework"><code>POST /projects/{projectId}/works/{workCode}/rework</code></a> с <code>remarks</code> и <code>deadline</code>. <code>AcceptanceApi.returnForRework()</code> передаёт <code>AcceptanceCommand.Rework</code>. <code>AcceptanceService.returnForRework()</code> проверяет эксперта, статус и наличие полей, затем формирует <code>ReworkDecision</code> с числовыми ключами. <code>Stage2Repository.registerRework()</code> вызывает <code>s466402.register_acceptance</code> с результатом <code>REWORK</code>. Запись с замечанием и сроком остаётся в <code>c_acceptances</code>, а <code>PlanRepository.reopen()</code> очищает дату окончания выполнения. Ответ <code>204</code>. Подрядчик может дополнить журнал и снова передать этап. Зависимые работы ждут принятия.</li>
+<li><strong>Закрыть проект.</strong> <a href="#api-repair_close"><code>POST /projects/{projectId}/close</code></a>. <code>RepairApi.close()</code> вызывает <code>AcceptanceService.closeProject()</code>. <code>AcceptancePolicy.checkClosure()</code> требует хотя бы одну принятую работу и отсутствие состояний, кроме <code>ACCEPTED</code> и <code>CANCELLED</code>, в актуальной версии. <code>PlanRepository.projectStatus()</code> переводит проект в <code>COMPLETED</code>. Ответ <code>204</code>.</li>
+<li><strong>Посмотреть итоги и зафиксировать гарантийное обращение.</strong> <a href="#api-monitoring_completion"><code>GET /monitoring/projects/{id}/completion</code></a>. <code>MonitoringService.completion()</code> проверяет доступ и статус проекта. <code>MonitoringRepository.warranties()</code> сочетает дату принятия и срок гарантии из победившего предложения, проверяет отклонение фактического окончания от плана. <code>TenderRepository.history()</code> считает показатели по подрядчику. <code>MonitoringService.fileClaim()</code> проверяет роль администратора и действующий срок, <code>MonitoringRepository.claim()</code> сохраняет обращение. Гарантия вычисляется при чтении, где есть подходящее предложение.</li>
+</ol>
+<p><strong>Результат.</strong> Сохранены передачи, файлы и решения эксперта. <code>readyToClose</code> — признак готовности к отдельному действию администратора. <code>unlockedWorks</code> — числовые ID доступных непосредственных преемников. Чтобы получить их коды и начать работу, подрядчик пользуется маршрутом <a href="#api-repair_listReadyWorks"><code>ready-works</code></a>.</p>
+</section>
+<section id="u4">
+<h2>U4 · Сообщить о скрытом дефекте</h2>
+<p><strong>Первый этап, § 1.7 и § 4.2.</strong> Подрядчик обнаруживает скрытый дефект и объясняет, можно ли продолжать работу. Эксперт рассматривает запрос, администратор при одобрении публикует изменённый план. U4 расширяет ремонт. При нехватке специализации он запускает новый U2.</p>
+<ol class="steps">
+<li><strong>Зарегистрировать дефект.</strong> Подрядчик загружает фотографии через <a href="#api-workjournal_upload">вложения</a>, затем отправляет <a href="#api-changerequest_report"><code>POST /changes/projects/{projectId}/works/{workCode}</code></a> с <code>elementId</code>, <code>description</code>, <code>volume</code>, <code>blocksWork</code> и <code>photoIds</code>. <code>ChangeRequestApi.report()</code> передаёт команду. <code>ChangeRequestService.reportDefect()</code> проверяет исполнителя активной работы в <code>IN_PROGRESS</code> или <code>REWORK</code> и принадлежность элемента объекту проекта. <code>ChangeRequestRepository.insert()</code> создаёт запрос <code>NEW</code>, <code>ChangeRequestRepository.attach()</code> связывает с ним фото исходной работы. Клиент получает <code>requestId</code>.</li>
+<li><strong>Учесть блокировку.</strong> При <code>blocksWork: true</code> <code>PlanRepository.blockedWorks()</code> рекурсивно возвращает исходную работу и её преемников для запросов <code>NEW</code>, <code>NEEDS_CLARIFICATION</code>, <code>APPROVED</code>. Эту блокировку проверяют старт и операции приёмки. Статусы работ остаются прежними. Запросы проекта доступны через <a href="#api-changerequest_list"><code>GET /changes/projects/{projectId}</code></a>.</li>
+<li><strong>Рассмотреть или уточнить.</strong> <a href="#api-changerequest_review"><code>POST /changes/{id}/review</code></a> принимает <code>decision</code> и <code>explanation</code>. <code>ChangeRequestService.review()</code> проверяет роль эксперта, активный проект и допустимое решение. <code>ChangeRequestRepository.review()</code> записывает <code>APPROVED</code>, <code>REJECTED</code> или <code>NEEDS_CLARIFICATION</code> из состояния <code>NEW</code>. Отклонение снимает блокировку от этого запроса. Для уточнения автор вызывает <a href="#api-changerequest_clarify"><code>POST /changes/{id}/clarify</code></a>. <code>ChangeRequestService.resubmit()</code> проверяет автора, а <code>ChangeRequestRepository.resubmit()</code> обновляет описание, объём и признак блокировки и возвращает запрос в <code>NEW</code>.</li>
+<li><strong>Опубликовать новую версию.</strong> <a href="#api-changerequest_publish"><code>POST /changes/{id}/publish</code></a>. <code>ChangeRequestService.publishChange()</code> требует <code>ADMIN</code> и решение <code>APPROVED</code>. Администратор задаёт вид, название и длительность новой работы, при необходимости объём и срок тендера. <code>PlanRepository.canPerform()</code> проверяет, может ли активная исходная компания выполнить новый вид. <code>PlanVersionFactory.copy()</code> копирует работы и связи со сменой числовых ID, сохраняет коды, добавляет <code>CHANGE-{id}</code> и при блокирующем дефекте ставит её перед исходной работой. <code>DependencyPlanner.schedule()</code> пересчитывает график. Старый граф остаётся в БД.</li>
+<li><strong>Сделать версию актуальной и назначить исполнителя.</strong> <code>PlanRepository.saveSchedule()</code>, <code>PlanRepository.confirm()</code> и <code>PlanRepository.approve()</code> сохраняют график и согласование версии. <code>ChangeRequestRepository.done()</code> переводит запрос в <code>DONE</code>, поэтому триггер <code>change_request_done</code> вызывает <code>s466402.increment_project_version</code>. <code>TenderService.reissueTenders()</code> отменяет лоты предыдущей версии в <code>DRAFT</code>, <code>OPEN</code> и <code>UNDER_REVIEW</code> и открывает их по актуальным работам. При подходящей специализации новая работа сразу <code>ASSIGNED</code> исходной компании. Иначе <code>TenderService.open()</code> открывает отдельный лот, а работа остаётся <code>PLANNED</code>. Ответ содержит <code>version</code>, <code>workId</code>, <code>contractorId</code>, <code>openedTenders</code> и <code>schedule</code>.</li>
+</ol>
+<p><strong>Откат.</strong> Публикация изменяет граф, версию, расписание и тендеры в одной транзакции. При ошибке, например при просроченном дедлайне нового тендера, сохранённой остаётся предыдущая версия. В отчёте первого этапа описана отдельная ветка установления вины подрядчика. В текущем API решение о прямом назначении основано на активном статусе и специализации.</p>
+</section>
+<section id="support">
+<h2>Вход, права и справочники</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">Операция</th><th scope="col">Цепочка и ответственность</th></tr></thead><tbody>
+<tr><td><a href="#api-auth_register">Регистрация</a></td><td><code>AuthApi.register()</code> принимает <code>fullName</code>, <code>email</code> и <code>password</code>. <code>AuthService.register()</code> проверяет уникальность адреса и требования к паролю. <code>PasswordHasher.hash()</code> вычисляет PBKDF2-HMAC-SHA256 со случайной солью. <code>CredentialRepository.register()</code> сохраняет профиль и хеш. Ответ <code>201</code> содержит <code>userId</code>. Бизнес-роль выдаёт администратор.</td></tr>
+<tr><td><a href="#api-auth_signIn">Вход</a> и <a href="#api-auth_signOut">выход</a></td><td><code>AuthApi.signIn()</code> читает пару email и пароль. <code>AuthService.signIn()</code> проверяет пароль и выдаёт случайный Bearer-токен. <code>CredentialRepository.createSession()</code> сохраняет его SHA-256-отпечаток. На каждом защищённом запросе <code>AuthFilter.filter()</code> ставит пользователя в контекст, а <code>AuthService.fromBearer()</code> проверяет токен через <code>CredentialRepository.touchSession()</code>, обновляющий время последней активности. После 30 минут бездействия токен перестаёт действовать. <code>AuthService.signOut()</code> вызывает <code>CredentialRepository.endSession()</code> для удаления сессии.</td></tr>
+<tr><td><a href="#api-auth_requestReset">Запрос восстановления</a> и <a href="#api-auth_reset">смена пароля</a></td><td><code>AuthApi.requestReset()</code> передаёт email. <code>AuthService.requestPasswordReset()</code> создаёт одноразовый токен для существующей учётной записи. <code>CredentialRepository.createReset()</code> хранит отпечаток с TTL 20 минут и ограничивает повторную выдачу интервалом 2 минуты. <code>ResetLinkSender.sendResetLink()</code> отправляет ссылку через настроенный SMTP. <code>AuthService.resetPassword()</code> получает токен и новый пароль. <code>CredentialRepository.resetPassword()</code> погашает токен, сохраняет новый хеш и завершает прежние сессии.</td></tr>
+<tr><td>Проверка прав</td><td><code>AccessService.requireActor()</code> через <code>AccessRepository.actorWithRole()</code> сверяет роль в БД. <code>AccessService.requireContractor()</code> ищет активную компанию, а <code>AccessService.requireWorkOwner()</code> сверяет компанию с назначением работы. <code>AccessService.requireProjectViewer()</code> использует <code>AccessRepository.mayViewProject()</code>: администратор и эксперт могут читать проект, представитель активной компании получает доступ при назначении работы или приглашении по проекту.</td></tr>
+<tr><td>Объекты, элементы, виды работ</td><td><code>CatalogService.createFacility()</code> сохраняет название, тип и адрес. <code>CatalogService.addElement()</code> проверяет объект и принадлежность родителя к нему, затем <code>CatalogRepository.addElement()</code> сохраняет элемент. <code>CatalogService.addWorkType()</code> добавляет вид работы и отклоняет дубликат. Все три записи требуют администратора.</td></tr>
+<tr><td>Подрядчики и роли</td><td><code>CatalogService.createContractor()</code> и <code>CatalogService.updateContractor()</code> сохраняют статус <code>ACTIVE</code> или <code>BLOCKED</code>, специализации и при необходимости связь с представителем. Представитель получает <code>CONTRACTOR</code>. <code>CatalogService.grantRole()</code> выдаёт существующему пользователю одну из трёх бизнес-ролей.</td></tr>
+<tr><td>Технологические правила</td><td><code>CatalogService.saveRule()</code> требует <code>EXPERT</code>, проверяет виды и допустимое направление, сохраняет правило через <code>CatalogRepository.saveRule()</code> и проверяет новый граф через <code>WorkScopeBuilder.expand()</code> и <code>DependencyPlanner.schedule()</code>. Цикл вызывает откат записи.</td></tr>
+</tbody></table></div>
+<p><code>WorkflowExceptionMapper.toResponse()</code> преобразует ошибку бизнес-логики в код и JSON <code>{"message":"…"}</code>. Основные коды: <code>400</code> — неверные поля, <code>401</code> — недействительные или отсутствующие учётные данные, <code>403</code> — недостаточно прав, <code>404</code> — сущность отсутствует, <code>409</code> — операция конфликтует со статусом или бизнес-правилом, <code>503</code> — например, недоступен настроенный почтовый канал.</p>
+</section>
+<section id="swagger">
+<h2>Пример в Swagger</h2>
+<p>На локальном стенде базовый путь API — <code>http://127.0.0.1:18080/remkomstroy/api</code>. После запуска откройте Swagger UI. Для импорта схемы используйте OpenAPI JSON. <a href="http://127.0.0.1:18080/remkomstroy/swagger.html">Swagger UI</a> · <a href="../../backend/src/main/webapp/openapi.json">OpenAPI JSON</a> · <a href="../../backend/README.md">Запуск стенда</a>.</p>
+<ol class="steps">
+<li><p><strong>Войти как эксперт.</strong> В <a href="#api-auth_signIn"><code>POST /auth/sign-in</code></a> отправить JSON. Скопировать значение <code>accessToken</code> и вставить в <strong>Authorize</strong>. Swagger добавит заголовок <code>Authorization: Bearer …</code>.</p>
+<pre><code>{"email":"expert@example.test","password":"Local-demo-only-42"}</code></pre></li>
+<li><p><strong>Принять укрепление проёма.</strong> В чистой демонстрационной БД работа <code>REINFORCE</code> проекта <code>1</code> уже в <code>ON_ACCEPTANCE</code>. В <a href="#api-acceptance_acceptWork"><code>POST /projects/{projectId}/works/{workCode}/accept</code></a> подставить <code>projectId=1</code> и <code>workCode=REINFORCE</code>. При <code>200</code> поля <code>projectId</code> и <code>versionNo</code> указывают на план, <code>acceptedCount</code> и <code>remainingCount</code> отражают объём приёмки, <code>readyToClose</code> для исходного проекта равно <code>false</code>, в <code>unlockedWorks</code> появляется ID замены окна.</p></li>
+<li><p><strong>Убедиться, что замена окна доступна.</strong> Выполнить вход с <code>contractor@example.test</code> и тем же тестовым паролем, заменить токен в <strong>Authorize</strong>, вызвать <a href="#api-repair_listReadyWorks"><code>GET /projects/1/ready-works</code></a>. В ответе появляется <code>workCode: WINDOW</code>. Вызов <a href="#api-repair_start"><code>POST /projects/1/start/WINDOW</code></a> переводит работу в выполнение.</p></li>
+</ol>
+<div class="note"><p><strong>Вариант с доработкой.</strong> В исходном состоянии выбрать <a href="#api-acceptance_returnForRework"><code>POST /projects/1/works/REINFORCE/rework</code></a>. В теле укажите замечание и дату исправления.</p>
+<pre><code>{"remarks":"Проверить крепёж","deadline":"2027-01-15"}</code></pre>
+<p>API добавляет пользователя и параметры пути к <code>Acceptance_schema.ReworkRequest</code>, создавая <code>AcceptanceCommand.Rework</code>. Сервис находит актуальную работу и эксперта, передаёт <code>Stage2Repository.ReworkDecision</code> с двумя числовыми ID, замечанием и датой. Репозиторий вызывает <code>register_acceptance</code>. Клиент получает <code>204</code>, замена окна ждёт повторной приёмки.</p></div>
+<h3>Полный сценарий с новой заявкой</h3>
+<p>В Swagger используйте ID из ответов предыдущих шагов. Для рейтинга задайте близкий дедлайн с запасом на принятие приглашения и подачу предложения. Истечение срока проверяется сервером. В журнале укажите объём не меньше планового, а для приёмки загрузите по одному материалу каждого обязательного типа.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Порядок</th><th scope="col">Что передавать дальше</th></tr></thead><tbody>
+<tr><td>Создать заявку → подтвердить → утвердить</td><td><code>projectId</code>, <code>graph.works[].id</code> для лота, <code>graph.works[].code</code> для запуска.</td></tr>
+<tr><td>Открыть тендер → принять приглашение → подать предложение → ранжировать → выбрать победителя</td><td><code>tenderId</code> для приглашения и рейтинга, <code>bidId</code> для прогноза и выбора.</td></tr>
+<tr><td>Начать этап → записать объём → загрузить фото → сообщить о дефекте → рассмотреть → опубликовать</td><td><code>evidenceId</code> использовать в <code>photoIds</code>, <code>requestId</code> — в рассмотрении и публикации. Для новой работы взять актуальные ID и код из графа или списка доступных работ.</td></tr>
+<tr><td>Выполнить доступные этапы → загрузить материалы → передать → принять → закрыть</td><td><code>evidenceId</code> трёх типов передать в <code>evidenceIds</code>. После последней приёмки дождаться <code>readyToClose: true</code>, затем закрыть проект от имени администратора.</td></tr>
+</tbody></table></div>
+</section>
+<section id="storage">
+<h2>Хранение, PL/pgSQL и целостность</h2>
+<p>Основная схема PostgreSQL — <code>s466402</code>. <code>RepairProjectEntity</code> и <code>RepairWorkEntity</code> описывают сущности JPA. <code>RepairRepository.findCurrentWork()</code> ищет работу JPQL по ID проекта, версии и коду. Репозитории применяют нативные запросы JPA для функций и специфичных операций PostgreSQL. Внешние значения привязываются как параметры. <a href="../../db/create_database.sql">Схема второго этапа</a> · <a href="../../backend/src/main/java/ru/remkomstroy/repo/Stage2Repository.java">Репозиторий вызовов PL/pgSQL</a>.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Подпрограмма второго этапа</th><th scope="col">Вход, вызов и результат</th></tr></thead><tbody>
+<tr><td><code>ready_repair_works</code></td><td><code>Stage2Repository.readyWorks()</code> передаёт компанию и проект. Функция возвращает назначенные работы, у которых приняты все предшественники. <code>RepairRepository.findReadyWorks()</code> фильтрует версию, сервис добавляет проверку дефектов.</td></tr>
+<tr><td><code>tender_bids</code></td><td><code>Stage2Repository.tenderOffers()</code> передаёт ID тендера. Функция читает цену, срок, дату начала, гарантию и название компании. <code>TenderRepository.latestOffers()</code> сопоставляет строки с последними версиями предложений принявших приглашение.</td></tr>
+<tr><td><code>accept_work_and_check_project</code></td><td><code>Stage2Repository.acceptWork()</code> передаёт работу и эксперта. Функция вызывает процедуру фиксации <code>ACCEPTED</code> и возвращает счётчики, готовность к закрытию и ID прямых преемников, у которых выполнены зависимости.</td></tr>
+<tr><td><code>register_acceptance</code></td><td><code>Stage2Repository.registerRework()</code> вызывает процедуру с работой, экспертом, <code>REWORK</code>, замечанием и сроком. Процедура меняет статус <code>ON_ACCEPTANCE</code> и добавляет решение в <code>c_acceptances</code>.</td></tr>
+<tr><td><code>increment_project_version</code></td><td><code>ChangeRequestRepository.done()</code> записывает <code>DONE</code>. Триггер <code>change_request_done</code> вызывает функцию, повышающую <code>current_version</code>.</td></tr>
+<tr><td><code>prevent_element_cycle</code></td><td>Триггер <code>facility_element_no_cycle</code> проверяет цепочку родителей при записи элемента через <code>CatalogRepository.addElement()</code> или напрямую в БД.</td></tr>
+</tbody></table></div>
+<h3>Где сохраняются данные</h3>
+<div class="table-wrap"><table><thead><tr><th scope="col">Процесс</th><th scope="col">Записи PostgreSQL</th></tr></thead><tbody>
+<tr><td>Объект и проект</td><td><code>c_facilities</code>, <code>c_facility_elements</code>, <code>c_repair_projects</code>, <code>c_repair_works</code>, <code>c_work_dependencies</code>, <code>c_work_type_rules</code>, <code>c_plan_approvals</code>, <code>c_work_schedules</code>.</td></tr>
+<tr><td>Тендер</td><td><code>c_tenders</code>, <code>c_tender_works</code>, <code>c_tender_invitations</code>, <code>c_bids</code>, <code>c_tender_ranking_runs</code>, <code>c_tender_ranking_results</code>.</td></tr>
+<tr><td>Журнал и приёмка</td><td><code>c_work_log_entries</code>, <code>c_work_evidence</code>, <code>c_acceptance_submissions</code>, <code>c_acceptance_submission_evidence</code>, <code>c_acceptances</code>.</td></tr>
+<tr><td>Дефекты, контроль и доступ</td><td><code>c_change_requests</code>, <code>c_change_request_evidence</code>, <code>c_work_delay_alerts</code>, <code>c_warranty_claims</code>, <code>c_workflow_audit</code>, <code>c_user_credentials</code>, <code>c_password_reset_tokens</code>, <code>c_auth_sessions</code>.</td></tr>
+</tbody></table></div>
+<p>Транзакции охватывают подтверждение и утверждение плана, назначение победителя, приёмку и публикацию изменений. <code>RepairRepository.lockProject()</code> координирует параллельный доступ к проекту. <code>WorkflowAuditInterceptor.record()</code> для операций с <code>@WorkflowAudit</code> после успешного вызова передаёт пользователя, тип действия и ID объекта в <code>AuditRepository.record()</code>. Время задаёт БД. Подробные данные хранятся в профильных таблицах, например условия и версии — в предложениях, причины и решения — в приёмках и запросах.</p>
+<p>Миграция 003 добавляет учёт паролей и восстановления, приглашений, журнала, передачи на приёмку, расписания и рейтинга. 004 добавляет правила работы с планом и поля запросов на изменение. 005 добавляет сессии, гарантийные обращения, аудит и данные об объёме. Исходные вызовы PL/pgSQL второго этапа сохранены. <a href="../../db/migrations/003_stage3.sql">003</a> · <a href="../../db/migrations/004_repair_workflow.sql">004</a> · <a href="../../db/migrations/005_backend.sql">005</a>.</p>
+</section>
+<section id="coverage">
+<h2>Требования первого этапа и проверка</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">Требования</th><th scope="col">Где и в каком виде реализовано</th></tr></thead><tbody>
+<tr><td>FR-01–05 · Доступ и подрядчики</td><td><a href="#support">Регистрация, вход, восстановление, роли и компании</a>. Отправка ссылки восстановления зависит от SMTP. Приглашения получают активные компании с требуемыми специализациями.</td></tr>
+<tr><td>FR-06–13 · Объекты и планы</td><td><a href="#u1">Иерархия, заявка, построение графа и критического пути</a>. Виды объектов задаются данными, виды работ — справочником. Добавление нового встроенного критерия рейтинга требует Java-реализации и обновления набора ключей API.</td></tr>
+<tr><td>FR-14–23 · Тендеры</td><td><a href="#u2">Лот, приглашения, версия предложения, рейтинг, предварительная оценка и выбор с обоснованием</a>. Состав лота передаёт администратор, веса вводятся при ранжировании, цена в предварительной оценке относится к выбранному лоту. Уведомления о приглашениях доступны в API.</td></tr>
+<tr><td>FR-24–27 · Выполнение</td><td><a href="#u1">График по предложениям, допуск этапа, журнал и уведомления о сроках</a>. Просрочка представлена внутренним уведомлением.</td></tr>
+<tr><td>FR-28–34 · Изменения</td><td><a href="#u4">Дефект, уточнение, экспертиза, новый граф и повторный тендер</a>. При ошибке транзакция откатывается. Отдельная ветка установления вины отсутствует. Уточнение обновляет описание, объём и блокировку. Прикрепление фото к запросу выполняется при его создании.</td></tr>
+<tr><td>FR-35–42 · Приёмка и история</td><td><a href="#u3">Передача по комплекту, решения, условия закрытия и гарантии</a>. История доступна по версиям плана, журналу и списку изменений. Замечания приёмки и аудит сохраняются в БД. Публичный маршрут для выгрузки всех решений приёмки и аудита отдельно не реализован.</td></tr>
+<tr><td>NFR-07–11, 14–15</td><td>Транзакции, проверка ролей, хеширование, 30-минутный тайм-аут, JSON с причинами ошибки, аудит выбранных операций и снимки рейтинга реализованы. Локальный демонстрационный стенд использует HTTP. HTTPS зависит от развёртывания.</td></tr>
+<tr><td>NFR-01–06, 12–13</td><td>Целевые метрики производительности и доступности, резервное копирование, время восстановления и запуск на <code>helios</code> требуют отдельного подтверждения. Русские сообщения и описание Swagger доступны. Пользовательский интерфейс входит в этап 4.</td></tr>
+</tbody></table></div>
+<p>На локальном стенде интеграционный сценарий проходит от новой заявки до закрытия, включая тендер, дополнительную работу, доработку и повторную приёмку. Отдельные ветки проверяют откат публикации, новый тендер, отказ от приглашения, недействительный Bearer-токен после выхода и откат циклического правила. Скрипт также проверяет доступность Swagger UI и совпадение опубликованной схемы с файлом проекта. <a href="../../backend/demo/check.py">Интеграционный сценарий</a> · <a href="../../backend/demo/check.sh">Запуск проверки</a>.</p>
+</section>
+<section id="api">
+<h2>Справочник маршрутов API</h2>
+<p>Путь указан относительно <code>/remkomstroy/api</code>. Раскройте операцию, чтобы увидеть входной формат, ответ, вызываемые методы и назначение. В JSON диапазоны и допустимые значения опубликованы в OpenAPI. В справочнике показаны опубликованные имена схем. В Java им соответствуют классы с суффиксом <code>_schema</code>. <a href="../../backend/src/main/webapp/openapi.json">Схема для Swagger</a>.</p>
+<h3>Вход и восстановление</h3>
+<details class="endpoint" id="api-auth_register">
+<summary><strong>POST</strong> <code>/auth/register</code> · Зарегистрироваться <span class="http-status">· 201</span></summary>
+<p><strong>Доступ.</strong> Публичный.</p>
+<p><strong>Вход.</strong> Тело <code>AuthHttp.RegistrationRequest</code> · <code>fullName: строка</code>, <code>email: email</code>, <code>password: password</code>.</p>
+<p><strong>Ответ 201.</strong> <code>AuthHttp.RegistrationResponse</code> · <code>userId: int64</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/AuthApi.java" title="AuthApi.java, строка 27"><code>AuthApi.register()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/auth/AuthService.java" title="AuthService.java, строка 38"><code>AuthService.register()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/CredentialRepository.java" title="CredentialRepository.java, строка 46"><code>CredentialRepository.register()</code></a>.</p>
+<p>Ресурс принимает данные регистрации. Сервис проверяет их и хеширует пароль. Репозиторий записывает профиль и учётные данные.</p>
+</details>
+<details class="endpoint" id="api-auth_signIn">
+<summary><strong>POST</strong> <code>/auth/sign-in</code> · Получить Bearer-токен <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Публичный.</p>
+<p><strong>Вход.</strong> Тело <code>AuthHttp.Login</code> · <code>email: email</code>, <code>password: password</code>.</p>
+<p><strong>Ответ 200.</strong> <code>AuthHttp.SessionResponse</code> · <code>accessToken: строка</code>, <code>tokenType: строка</code>, <code>idleTimeoutSeconds: int32</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/AuthApi.java" title="AuthApi.java, строка 38"><code>AuthApi.signIn()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/auth/AuthService.java" title="AuthService.java, строка 49"><code>AuthService.signIn()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/CredentialRepository.java" title="CredentialRepository.java, строка 72"><code>CredentialRepository.createSession()</code></a>.</p>
+<p>Ресурс читает email и пароль. Сервис проверяет пароль и выдаёт токен. Репозиторий сохраняет отпечаток токена и время активности.</p>
+</details>
+<details class="endpoint" id="api-auth_requestReset">
+<summary><strong>POST</strong> <code>/auth/password-reset/request</code> · Запросить код восстановления <span class="http-status">· 204</span></summary>
+<p><strong>Доступ.</strong> Публичный.</p>
+<p><strong>Вход.</strong> Тело <code>AuthHttp.ResetRequest</code> · <code>email: строка</code>.</p>
+<p><strong>Ответ 204.</strong> Без тела.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/AuthApi.java" title="AuthApi.java, строка 46"><code>AuthApi.requestReset()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/auth/AuthService.java" title="AuthService.java, строка 81"><code>AuthService.requestPasswordReset()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/CredentialRepository.java" title="CredentialRepository.java, строка 103"><code>CredentialRepository.createReset()</code></a>, <a href="../../backend/src/main/java/ru/remkomstroy/service/auth/ResetLinkSender.java" title="ResetLinkSender.java, строка 27"><code>ResetLinkSender.sendResetLink()</code></a>.</p>
+<p>Ресурс принимает email. Сервис инициирует восстановление, репозиторий сохраняет одноразовый токен, почтовый адаптер отправляет ссылку.</p>
+</details>
+<details class="endpoint" id="api-auth_reset">
+<summary><strong>POST</strong> <code>/auth/password-reset</code> · Сменить пароль по коду <span class="http-status">· 204</span></summary>
+<p><strong>Доступ.</strong> Публичный.</p>
+<p><strong>Вход.</strong> Тело <code>AuthHttp.Reset</code> · <code>token: строка</code>, <code>password: password</code>.</p>
+<p><strong>Ответ 204.</strong> Без тела.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/AuthApi.java" title="AuthApi.java, строка 53"><code>AuthApi.reset()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/auth/AuthService.java" title="AuthService.java, строка 96"><code>AuthService.resetPassword()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/CredentialRepository.java" title="CredentialRepository.java, строка 120"><code>CredentialRepository.resetPassword()</code></a>.</p>
+<p>Ресурс принимает токен и пароль. Сервис проверяет формат и хеширует пароль. Репозиторий погашает токен, обновляет хеш и завершает действующие сессии.</p>
+</details>
+<details class="endpoint" id="api-auth_signOut">
+<summary><strong>POST</strong> <code>/auth/sign-out</code> · Завершить сеанс <span class="http-status">· 204</span></summary>
+<p><strong>Доступ.</strong> Владелец сессии.</p>
+<p><strong>Вход.</strong> Без тела.</p>
+<p><strong>Ответ 204.</strong> Без тела.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/AuthApi.java" title="AuthApi.java, строка 59"><code>AuthApi.signOut()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/auth/AuthService.java" title="AuthService.java, строка 74"><code>AuthService.signOut()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/CredentialRepository.java" title="CredentialRepository.java, строка 99"><code>CredentialRepository.endSession()</code></a>.</p>
+<p>Ресурс извлекает Bearer-токен из заголовка. Сервис вычисляет его отпечаток, репозиторий удаляет сессию.</p>
+</details>
+<h3>Справочники и роли</h3>
+<details class="endpoint" id="api-catalog_facilities">
+<summary><strong>GET</strong> <code>/catalog/facilities</code> · Получить объекты <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Авторизованный пользователь.</p>
+<p><strong>Вход.</strong> Без тела.</p>
+<p><strong>Ответ 200.</strong> массив <code>CatalogHttp.ItemResponse</code> · <code>id: int64</code>, <code>name: строка</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/CatalogApi.java" title="CatalogApi.java, строка 30"><code>CatalogApi.facilities()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/catalog/CatalogService.java" title="CatalogService.java, строка 48"><code>CatalogService.facilities()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/CatalogRepository.java" title="CatalogRepository.java, строка 18"><code>CatalogRepository.facilities()</code></a>.</p>
+<p>Ресурс возвращает список объектов. Сервис формирует элементы списка из ID и названия, прочитанных из справочника.</p>
+</details>
+<details class="endpoint" id="api-catalog_facility">
+<summary><strong>POST</strong> <code>/catalog/facilities</code> · Добавить объект <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Администратор.</p>
+<p><strong>Вход.</strong> Тело <code>CatalogHttp.FacilityRequest</code> · <code>name: строка</code>, <code>kind: строка</code>, <code>address: строка</code>.</p>
+<p><strong>Ответ 200.</strong> <code>CatalogHttp.CreatedResponse</code> · <code>id: int64</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/CatalogApi.java" title="CatalogApi.java, строка 54"><code>CatalogApi.facility()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/catalog/CatalogService.java" title="CatalogService.java, строка 68"><code>CatalogService.createFacility()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/CatalogRepository.java" title="CatalogRepository.java, строка 49"><code>CatalogRepository.addFacility()</code></a>.</p>
+<p>Ресурс принимает название, тип и адрес. Сервис проверяет роль и поля. Репозиторий добавляет объект и возвращает его ID.</p>
+</details>
+<details class="endpoint" id="api-catalog_elements">
+<summary><strong>GET</strong> <code>/catalog/facilities/{id}/elements</code> · Получить элементы объекта <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Авторизованный пользователь.</p>
+<p><strong>Вход.</strong> Параметры <code>id: int64</code> (путь). Запрос без тела.</p>
+<p><strong>Ответ 200.</strong> массив <code>CatalogHttp.ElementResponse</code> · <code>id: int64</code>, <code>name: строка</code>, <code>facilityId: int64</code>, <code>parentId: int64 / null</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/CatalogApi.java" title="CatalogApi.java, строка 36"><code>CatalogApi.elements()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/catalog/CatalogService.java" title="CatalogService.java, строка 60"><code>CatalogService.elements()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/CatalogRepository.java" title="CatalogRepository.java, строка 30"><code>CatalogRepository.elements()</code></a>.</p>
+<p>Ресурс принимает ID объекта. Сервис проверяет его существование. Репозиторий читает дерево в виде элементов с ID родителя.</p>
+</details>
+<details class="endpoint" id="api-catalog_element">
+<summary><strong>POST</strong> <code>/catalog/facilities/{id}/elements</code> · Добавить элемент <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Администратор.</p>
+<p><strong>Вход.</strong> Параметры <code>id: int64</code> (путь). Тело <code>CatalogHttp.ElementRequest</code> · <code>name: строка</code>, <code>kind: строка</code>, <code>parentId: int64 (необяз.)</code>, <code>location: строка (необяз.)</code>.</p>
+<p><strong>Ответ 200.</strong> <code>CatalogHttp.CreatedResponse</code> · <code>id: int64</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/CatalogApi.java" title="CatalogApi.java, строка 63"><code>CatalogApi.element()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/catalog/CatalogService.java" title="CatalogService.java, строка 79"><code>CatalogService.addElement()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/CatalogRepository.java" title="CatalogRepository.java, строка 59"><code>CatalogRepository.addElement()</code></a>.</p>
+<p>Ресурс принимает ID объекта и данные элемента. Сервис проверяет принадлежность родителя. Репозиторий сохраняет элемент, триггер проверяет отсутствие цикла.</p>
+</details>
+<details class="endpoint" id="api-catalog_workTypes">
+<summary><strong>GET</strong> <code>/catalog/work-types</code> · Получить виды работ <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Авторизованный пользователь.</p>
+<p><strong>Вход.</strong> Без тела.</p>
+<p><strong>Ответ 200.</strong> массив <code>CatalogHttp.ItemResponse</code> · <code>id: int64</code>, <code>name: строка</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/CatalogApi.java" title="CatalogApi.java, строка 42"><code>CatalogApi.workTypes()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/catalog/CatalogService.java" title="CatalogService.java, строка 52"><code>CatalogService.workTypes()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/CatalogRepository.java" title="CatalogRepository.java, строка 22"><code>CatalogRepository.workTypes()</code></a>.</p>
+<p>Ресурс возвращает справочник видов работ. Репозиторий читает ID и названия, сервис преобразует их в элементы списка.</p>
+</details>
+<details class="endpoint" id="api-catalog_type">
+<summary><strong>POST</strong> <code>/catalog/work-types</code> · Добавить вид работ <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Администратор.</p>
+<p><strong>Вход.</strong> Тело <code>CatalogHttp.Name</code> · <code>name: строка</code>.</p>
+<p><strong>Ответ 200.</strong> <code>CatalogHttp.CreatedResponse</code> · <code>id: int64</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/CatalogApi.java" title="CatalogApi.java, строка 76"><code>CatalogApi.type()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/catalog/CatalogService.java" title="CatalogService.java, строка 98"><code>CatalogService.addWorkType()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/CatalogRepository.java" title="CatalogRepository.java, строка 76"><code>CatalogRepository.addType()</code></a>.</p>
+<p>Ресурс принимает название. Сервис проверяет роль и обрабатывает дубликат. Репозиторий добавляет новый вид.</p>
+</details>
+<details class="endpoint" id="api-catalog_contractors">
+<summary><strong>GET</strong> <code>/catalog/contractors</code> · Получить подрядчиков <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Авторизованный пользователь.</p>
+<p><strong>Вход.</strong> Без тела.</p>
+<p><strong>Ответ 200.</strong> массив <code>CatalogHttp.ItemResponse</code> · <code>id: int64</code>, <code>name: строка</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/CatalogApi.java" title="CatalogApi.java, строка 48"><code>CatalogApi.contractors()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/catalog/CatalogService.java" title="CatalogService.java, строка 56"><code>CatalogService.contractors()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/CatalogRepository.java" title="CatalogRepository.java, строка 26"><code>CatalogRepository.contractors()</code></a>.</p>
+<p>Ресурс возвращает список компаний. Сервис преобразует строки справочника из репозитория в элементы с ID и названием.</p>
+</details>
+<details class="endpoint" id="api-catalog_contractor">
+<summary><strong>POST</strong> <code>/catalog/contractors</code> · Зарегистрировать подрядчика <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Администратор.</p>
+<p><strong>Вход.</strong> Тело <code>CatalogHttp.ContractorRequest</code> · <code>name: строка</code>, <code>status: строка [ACTIVE, BLOCKED] (необяз.)</code>, <code>workTypeIds: массив int64</code>, <code>representativeId: int64 (необяз.)</code>.</p>
+<p><strong>Ответ 200.</strong> <code>CatalogHttp.CreatedResponse</code> · <code>id: int64</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/CatalogApi.java" title="CatalogApi.java, строка 85"><code>CatalogApi.contractor()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/catalog/CatalogService.java" title="CatalogService.java, строка 109"><code>CatalogService.createContractor()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/CatalogRepository.java" title="CatalogRepository.java, строка 86"><code>CatalogRepository.addContractor()</code></a>, <a href="../../backend/src/main/java/ru/remkomstroy/repo/CatalogRepository.java" title="CatalogRepository.java, строка 94"><code>CatalogRepository.updateContractor()</code></a>.</p>
+<p>Ресурс читает данные компании. Сервис проверяет статус, специализации и представителя, репозиторий сохраняет компанию и связи.</p>
+</details>
+<details class="endpoint" id="api-catalog_updateContractor">
+<summary><strong>PUT</strong> <code>/catalog/contractors/{id}</code> · Обновить подрядчика <span class="http-status">· 204</span></summary>
+<p><strong>Доступ.</strong> Администратор.</p>
+<p><strong>Вход.</strong> Параметры <code>id: int64</code> (путь). Тело <code>CatalogContractorUpdate</code> · <code>name: строка (необяз.)</code>, <code>status: строка [ACTIVE, BLOCKED] (необяз.)</code>, <code>workTypeIds: массив int64</code>, <code>representativeId: int64 (необяз.)</code>.</p>
+<p><strong>Ответ 204.</strong> Без тела.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/CatalogApi.java" title="CatalogApi.java, строка 94"><code>CatalogApi.updateContractor()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/catalog/CatalogService.java" title="CatalogService.java, строка 118"><code>CatalogService.updateContractor()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/CatalogRepository.java" title="CatalogRepository.java, строка 94"><code>CatalogRepository.updateContractor()</code></a>.</p>
+<p>Ресурс передаёт ID компании и новые данные. Сервис проверяет статус и специализации. Репозиторий обновляет статус и набор видов работ.</p>
+</details>
+<details class="endpoint" id="api-catalog_role">
+<summary><strong>PUT</strong> <code>/catalog/users/{id}/roles/{role}</code> · Выдать роль <span class="http-status">· 204</span></summary>
+<p><strong>Доступ.</strong> Администратор.</p>
+<p><strong>Вход.</strong> Параметры <code>id: int64</code> (путь), <code>role: строка [ADMIN, EXPERT, CONTRACTOR]</code> (путь). Запрос без тела.</p>
+<p><strong>Ответ 204.</strong> Без тела.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/CatalogApi.java" title="CatalogApi.java, строка 104"><code>CatalogApi.role()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/catalog/CatalogService.java" title="CatalogService.java, строка 125"><code>CatalogService.grantRole()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/CatalogRepository.java" title="CatalogRepository.java, строка 128"><code>CatalogRepository.grantRole()</code></a>.</p>
+<p>Ресурс передаёт ID пользователя и роль из пути. Сервис проверяет роль и существование пользователя. Репозиторий сохраняет выдачу роли.</p>
+</details>
+<details class="endpoint" id="api-catalog_rule">
+<summary><strong>PUT</strong> <code>/catalog/work-type-rules</code> · Сохранить технологическое правило <span class="http-status">· 204</span></summary>
+<p><strong>Доступ.</strong> Технический эксперт.</p>
+<p><strong>Вход.</strong> Тело <code>CatalogHttp.RuleRequest</code> · <code>triggerTypeId: int64</code>, <code>requiredTypeId: int64</code>, <code>position: строка [BEFORE, AFTER]</code>.</p>
+<p><strong>Ответ 204.</strong> Без тела.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/CatalogApi.java" title="CatalogApi.java, строка 113"><code>CatalogApi.rule()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/catalog/CatalogService.java" title="CatalogService.java, строка 138"><code>CatalogService.saveRule()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/CatalogRepository.java" title="CatalogRepository.java, строка 143"><code>CatalogRepository.saveRule()</code></a>, <a href="../../backend/src/main/java/ru/remkomstroy/service/plan/DependencyPlanner.java" title="DependencyPlanner.java, строка 21"><code>DependencyPlanner.schedule()</code></a>.</p>
+<p>Ресурс читает два вида работ и направление. Репозиторий записывает правило, сервис прогоняет планировщик и откатывает сохранение при цикле.</p>
+</details>
+<h3>Заявка, план и запуск этапов</h3>
+<details class="endpoint" id="api-repair_create">
+<summary><strong>POST</strong> <code>/projects</code> · Создать заявку и граф <span class="http-status">· 201</span></summary>
+<p><strong>Доступ.</strong> Администратор.</p>
+<p><strong>Вход.</strong> Тело <code>RepairHttp.CreateProjectRequest</code> · <code>name: строка</code>, <code>defect: строка</code>, <code>priority: строка [LOW, NORMAL, HIGH]</code>, <code>elementId: int64</code>, <code>workTypeId: int64</code>, <code>volume: число</code>, <code>estimatedDays: int32</code>, <code>requestedFinishOn: date (необяз.)</code>.</p>
+<p><strong>Ответ 201.</strong> <code>RepairHttp.ProjectPlanResponse</code> · <code>projectId: int64</code>, <code>version: int32</code>, <code>graph: PlanHttp.Graph</code>, <code>schedule: PlanHttp.Schedule</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/RepairApi.java" title="RepairApi.java, строка 29"><code>RepairApi.create()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/plan/RepairService.java" title="RepairService.java, строка 50"><code>RepairService.createRequest()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/service/plan/WorkScopeBuilder.java" title="WorkScopeBuilder.java, строка 24"><code>WorkScopeBuilder.expand()</code></a>, <a href="../../backend/src/main/java/ru/remkomstroy/repo/PlanRepository.java" title="PlanRepository.java, строка 82"><code>PlanRepository.createProject()</code></a>.</p>
+<p>Ресурс принимает данные заявки. Сервис проверяет их и строит черновой граф. Репозиторий создаёт проект, после чего сохраняются работы и связи версии 1.</p>
+</details>
+<details class="endpoint" id="api-repair_plan">
+<summary><strong>GET</strong> <code>/projects/{projectId}/plan</code> · Получить план ремонта <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Участник с доступом.</p>
+<p><strong>Вход.</strong> Параметры <code>projectId: int64</code> (путь), <code>version: int32</code> (запрос) (необяз.). Запрос без тела.</p>
+<p><strong>Ответ 200.</strong> <code>RepairHttp.ProjectPlanResponse</code> · <code>projectId: int64</code>, <code>version: int32</code>, <code>graph: PlanHttp.Graph</code>, <code>schedule: PlanHttp.Schedule</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/RepairApi.java" title="RepairApi.java, строка 42"><code>RepairApi.plan()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/plan/RepairService.java" title="RepairService.java, строка 110"><code>RepairService.viewPlan()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/PlanRepository.java" title="PlanRepository.java, строка 134"><code>PlanRepository.loadGraph()</code></a>, <a href="../../backend/src/main/java/ru/remkomstroy/service/plan/DependencyPlanner.java" title="DependencyPlanner.java, строка 21"><code>DependencyPlanner.schedule()</code></a>.</p>
+<p>Ресурс читает проект и необязательную версию. Сервис проверяет доступ, репозиторий загружает граф, планировщик вычисляет даты ответа.</p>
+</details>
+<details class="endpoint" id="api-repair_versions">
+<summary><strong>GET</strong> <code>/projects/{projectId}/versions</code> · Получить версии плана <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Участник с доступом.</p>
+<p><strong>Вход.</strong> Параметры <code>projectId: int64</code> (путь). Запрос без тела.</p>
+<p><strong>Ответ 200.</strong> <code>массив int32</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/RepairApi.java" title="RepairApi.java, строка 52"><code>RepairApi.versions()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/plan/RepairService.java" title="RepairService.java, строка 117"><code>RepairService.listVersions()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/PlanRepository.java" title="PlanRepository.java, строка 354"><code>PlanRepository.versions()</code></a>.</p>
+<p>Ресурс принимает проект. Сервис проверяет доступ. Репозиторий возвращает номера сохранённых версий работ.</p>
+</details>
+<details class="endpoint" id="api-repair_confirm">
+<summary><strong>POST</strong> <code>/projects/{projectId}/plan/confirm</code> · Подтвердить состав работ <span class="http-status">· 204</span></summary>
+<p><strong>Доступ.</strong> Технический эксперт.</p>
+<p><strong>Вход.</strong> Параметры <code>projectId: int64</code> (путь). Запрос без тела.</p>
+<p><strong>Ответ 204.</strong> Без тела.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/RepairApi.java" title="RepairApi.java, строка 59"><code>RepairApi.confirm()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/plan/RepairService.java" title="RepairService.java, строка 89"><code>RepairService.confirmScope()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/PlanRepository.java" title="PlanRepository.java, строка 175"><code>PlanRepository.confirm()</code></a>.</p>
+<p>Ресурс передаёт проект. Сервис проверяет черновик. Репозиторий сохраняет подтверждение эксперта для актуальной версии.</p>
+</details>
+<details class="endpoint" id="api-repair_approve">
+<summary><strong>POST</strong> <code>/projects/{projectId}/plan/approve</code> · Утвердить план <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Администратор.</p>
+<p><strong>Вход.</strong> Параметры <code>projectId: int64</code> (путь). Запрос без тела.</p>
+<p><strong>Ответ 200.</strong> <code>RepairHttp.ProjectPlanResponse</code> · <code>projectId: int64</code>, <code>version: int32</code>, <code>graph: PlanHttp.Graph</code>, <code>schedule: PlanHttp.Schedule</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/RepairApi.java" title="RepairApi.java, строка 65"><code>RepairApi.approve()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/plan/RepairService.java" title="RepairService.java, строка 98"><code>RepairService.approvePlan()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/PlanRepository.java" title="PlanRepository.java, строка 187"><code>PlanRepository.approve()</code></a>, <a href="../../backend/src/main/java/ru/remkomstroy/repo/PlanRepository.java" title="PlanRepository.java, строка 301"><code>PlanRepository.saveSchedule()</code></a>.</p>
+<p>Ресурс передаёт проект. Сервис проверяет черновик. Репозиторий требует подтверждение эксперта и сохраняет утверждение и даты, проект переходит в работу.</p>
+</details>
+<details class="endpoint" id="api-repair_listReadyWorks">
+<summary><strong>GET</strong> <code>/projects/{projectId}/ready-works</code> · Получить доступные работы <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Подрядчик.</p>
+<p><strong>Вход.</strong> Параметры <code>projectId: int64</code> (путь). Запрос без тела.</p>
+<p><strong>Ответ 200.</strong> массив <code>RepairHttp.ReadyWorkResponse</code> · <code>id: int64</code>, <code>workCode: строка</code>, <code>name: строка</code>, <code>versionNo: int32</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/RepairApi.java" title="RepairApi.java, строка 73"><code>RepairApi.listReadyWorks()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/plan/RepairService.java" title="RepairService.java, строка 124"><code>RepairService.listReadyWorks()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/RepairRepository.java" title="RepairRepository.java, строка 91"><code>RepairRepository.findReadyWorks()</code></a>, <a href="../../backend/src/main/java/ru/remkomstroy/repo/Stage2Repository.java" title="Stage2Repository.java, строка 32"><code>Stage2Repository.readyWorks()</code></a>.</p>
+<p>Ресурс передаёт проект. Сервис определяет компанию и отбрасывает заблокированные работы. Репозитории читают готовые этапы и фильтруют их по версии.</p>
+</details>
+<details class="endpoint" id="api-repair_close">
+<summary><strong>POST</strong> <code>/projects/{projectId}/close</code> · Закрыть проект <span class="http-status">· 204</span></summary>
+<p><strong>Доступ.</strong> Администратор.</p>
+<p><strong>Вход.</strong> Параметры <code>projectId: int64</code> (путь). Запрос без тела.</p>
+<p><strong>Ответ 204.</strong> Без тела.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/RepairApi.java" title="RepairApi.java, строка 82"><code>RepairApi.close()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/acceptance/AcceptanceService.java" title="AcceptanceService.java, строка 87"><code>AcceptanceService.closeProject()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/service/acceptance/AcceptancePolicy.java" title="AcceptancePolicy.java, строка 43"><code>AcceptancePolicy.checkClosure()</code></a>, <a href="../../backend/src/main/java/ru/remkomstroy/repo/PlanRepository.java" title="PlanRepository.java, строка 200"><code>PlanRepository.projectStatus()</code></a>.</p>
+<p>Ресурс ремонта передаёт проект сервису приёмки. Политика проверяет все работы текущей версии. Репозиторий меняет статус проекта на COMPLETED.</p>
+</details>
+<details class="endpoint" id="api-repair_start">
+<summary><strong>POST</strong> <code>/projects/{projectId}/start/{workCode}</code> · Начать работу <span class="http-status">· 204</span></summary>
+<p><strong>Доступ.</strong> Исполнитель работы.</p>
+<p><strong>Вход.</strong> Параметры <code>projectId: int64</code> (путь), <code>workCode: строка</code> (путь). Запрос без тела.</p>
+<p><strong>Ответ 204.</strong> Без тела.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/RepairApi.java" title="RepairApi.java, строка 88"><code>RepairApi.start()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/plan/RepairService.java" title="RepairService.java, строка 134"><code>RepairService.startWork()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/PlanRepository.java" title="PlanRepository.java, строка 213"><code>PlanRepository.workStatus()</code></a>, <a href="../../backend/src/main/java/ru/remkomstroy/repo/PlanRepository.java" title="PlanRepository.java, строка 318"><code>PlanRepository.start()</code></a>.</p>
+<p>Ресурс передаёт проект и код работы. Сервис проверяет доступность этапа. Репозиторий меняет статус и сохраняет фактический старт.</p>
+</details>
+<h3>Тендеры</h3>
+<details class="endpoint" id="api-tender_create">
+<summary><strong>POST</strong> <code>/tenders/projects/{projectId}</code> · Открыть тендер <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Администратор.</p>
+<p><strong>Вход.</strong> Параметры <code>projectId: int64</code> (путь). Тело <code>TenderHttp.CreateTenderRequest</code> · <code>name: строка</code>, <code>workIds: массив int64</code>, <code>deadline: date-time</code>.</p>
+<p><strong>Ответ 200.</strong> <code>TenderHttp.TenderResponse</code> · <code>tenderId: int64</code>, <code>invitationCount: int32</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/TenderApi.java" title="TenderApi.java, строка 31"><code>TenderApi.create()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/tender/TenderService.java" title="TenderService.java, строка 59"><code>TenderService.createTender()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/TenderRepository.java" title="TenderRepository.java, строка 89"><code>TenderRepository.insert()</code></a>, <a href="../../backend/src/main/java/ru/remkomstroy/repo/TenderRepository.java" title="TenderRepository.java, строка 131"><code>TenderRepository.inviteEligible()</code></a>.</p>
+<p>Ресурс передаёт проект, список работ, название и дедлайн. Сервис проверяет состав лота. Репозиторий создаёт тендер и приглашения подходящим компаниям.</p>
+</details>
+<details class="endpoint" id="api-tender_invitations">
+<summary><strong>GET</strong> <code>/tenders/invitations</code> · Получить приглашения <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Подрядчик.</p>
+<p><strong>Вход.</strong> Без тела.</p>
+<p><strong>Ответ 200.</strong> массив <code>TenderHttp.InvitationResponse</code> · <code>tenderId: int64</code>, <code>name: строка</code>, <code>deadline: date-time</code>, <code>status: строка</code>, <code>reason: строка / null</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/TenderApi.java" title="TenderApi.java, строка 44"><code>TenderApi.invitations()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/tender/TenderService.java" title="TenderService.java, строка 100"><code>TenderService.invitations()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/TenderRepository.java" title="TenderRepository.java, строка 166"><code>TenderRepository.invitations()</code></a>.</p>
+<p>Ресурс передаёт пользователя. Сервис определяет активную компанию, репозиторий читает её приглашения и ответы.</p>
+</details>
+<details class="endpoint" id="api-tender_invite">
+<summary><strong>POST</strong> <code>/tenders/{id}/invite</code> · Пригласить подрядчиков <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Администратор.</p>
+<p><strong>Вход.</strong> Параметры <code>id: int64</code> (путь). Запрос без тела.</p>
+<p><strong>Ответ 200.</strong> <code>TenderHttp.InvitationsResponse</code> · <code>invited: int32</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/TenderApi.java" title="TenderApi.java, строка 52"><code>TenderApi.invite()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/tender/TenderService.java" title="TenderService.java, строка 92"><code>TenderService.inviteEligibleContractors()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/TenderRepository.java" title="TenderRepository.java, строка 131"><code>TenderRepository.inviteEligible()</code></a>.</p>
+<p>Ресурс передаёт тендер. Сервис проверяет актуальность и срок. Репозиторий добавляет приглашения подходящим компаниям, которых ещё не приглашали.</p>
+</details>
+<details class="endpoint" id="api-tender_respond">
+<summary><strong>POST</strong> <code>/tenders/{id}/invitation</code> · Ответить на приглашение <span class="http-status">· 204</span></summary>
+<p><strong>Доступ.</strong> Приглашённый подрядчик.</p>
+<p><strong>Вход.</strong> Параметры <code>id: int64</code> (путь). Тело <code>TenderHttp.InvitationRequest</code> · <code>accepted: логическое</code>, <code>reason: строка (необяз.)</code>.</p>
+<p><strong>Ответ 204.</strong> Без тела.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/TenderApi.java" title="TenderApi.java, строка 60"><code>TenderApi.respond()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/tender/TenderService.java" title="TenderService.java, строка 115"><code>TenderService.respond()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/TenderRepository.java" title="TenderRepository.java, строка 188"><code>TenderRepository.respond()</code></a>.</p>
+<p>Ресурс принимает ответ и причину отказа. Сервис проверяет срок, репозиторий записывает решение ожидающего приглашения.</p>
+</details>
+<details class="endpoint" id="api-tender_bid">
+<summary><strong>POST</strong> <code>/tenders/{id}/bids</code> · Подать или обновить предложение <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Подрядчик, принявший приглашение.</p>
+<p><strong>Вход.</strong> Параметры <code>id: int64</code> (путь). Тело <code>TenderHttp.OfferRequest</code> · <code>price: число</code>, <code>durationDays: int32</code>, <code>startDate: date</code>, <code>warrantyMonths: int32</code>.</p>
+<p><strong>Ответ 200.</strong> <code>TenderHttp.BidResponse</code> · <code>bidId: int64</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/TenderApi.java" title="TenderApi.java, строка 69"><code>TenderApi.bid()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/tender/TenderService.java" title="TenderService.java, строка 128"><code>TenderService.submitBid()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/TenderRepository.java" title="TenderRepository.java, строка 214"><code>TenderRepository.appendBid()</code></a>.</p>
+<p>Ресурс принимает цену, длительность, дату и гарантию. Сервис проверяет приглашение, статус компании и условия. Репозиторий добавляет очередную версию предложения.</p>
+</details>
+<details class="endpoint" id="api-tender_rank">
+<summary><strong>POST</strong> <code>/tenders/{id}/ranking</code> · Рассчитать рейтинг <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Администратор.</p>
+<p><strong>Вход.</strong> Параметры <code>id: int64</code> (путь). Тело <code>PRICE: число (необяз.)</code>, <code>DURATION: число (необяз.)</code>, <code>LATE: число (необяз.)</code>, <code>REWORK: число (необяз.)</code>, <code>WARRANTY: число (необяз.)</code>.</p>
+<p><strong>Ответ 200.</strong> <code>TenderHttp.RankingResponse</code> · <code>runId: int64</code>, <code>results: массив BidHttp.RankedBid</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/TenderApi.java" title="TenderApi.java, строка 80"><code>TenderApi.rank()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/tender/TenderService.java" title="TenderService.java, строка 152"><code>TenderService.rankBids()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/TenderRepository.java" title="TenderRepository.java, строка 234"><code>TenderRepository.latestOffers()</code></a>, <a href="../../backend/src/main/java/ru/remkomstroy/service/tender/BidRanking.java" title="BidRanking.java, строка 51"><code>BidRanking.rank()</code></a>, <a href="../../backend/src/main/java/ru/remkomstroy/repo/TenderRepository.java" title="TenderRepository.java, строка 276"><code>TenderRepository.saveRanking()</code></a>.</p>
+<p>Ресурс принимает веса. Сервис требует истечения срока, репозиторий выбирает актуальные предложения, стратегия вычисляет места, репозиторий сохраняет снимок расчёта.</p>
+</details>
+<details class="endpoint" id="api-tender_preview">
+<summary><strong>GET</strong> <code>/tenders/{id}/bids/{bidId}/preview</code> · Оценить назначение <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Администратор.</p>
+<p><strong>Вход.</strong> Параметры <code>id: int64</code> (путь), <code>bidId: int64</code> (путь). Запрос без тела.</p>
+<p><strong>Ответ 200.</strong> <code>TenderHttp.AwardResponse</code> · <code>price: число</code>, <code>schedule: PlanHttp.Schedule</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/TenderApi.java" title="TenderApi.java, строка 90"><code>TenderApi.preview()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/tender/TenderService.java" title="TenderService.java, строка 182"><code>TenderService.previewAward()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/TenderRepository.java" title="TenderRepository.java, строка 346"><code>TenderRepository.awardedStarts()</code></a>, <a href="../../backend/src/main/java/ru/remkomstroy/service/plan/DependencyPlanner.java" title="DependencyPlanner.java, строка 21"><code>DependencyPlanner.schedule()</code></a>.</p>
+<p>Ресурс принимает ID лота и предложения. Сервис берёт актуальный рейтинг и ограничения уже назначенных работ. Планировщик рассчитывает прогноз с условиями кандидата.</p>
+</details>
+<details class="endpoint" id="api-tender_winner">
+<summary><strong>POST</strong> <code>/tenders/{id}/winner</code> · Выбрать победителя <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Администратор.</p>
+<p><strong>Вход.</strong> Параметры <code>id: int64</code> (путь). Тело <code>TenderHttp.Winner</code> · <code>bidId: int64</code>, <code>justification: строка (необяз.)</code>.</p>
+<p><strong>Ответ 200.</strong> <code>TenderHttp.AwardResponse</code> · <code>price: число</code>, <code>schedule: PlanHttp.Schedule</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/TenderApi.java" title="TenderApi.java, строка 100"><code>TenderApi.winner()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/tender/TenderService.java" title="TenderService.java, строка 206"><code>TenderService.selectWinner()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/PlanRepository.java" title="PlanRepository.java, строка 226"><code>PlanRepository.assign()</code></a>, <a href="../../backend/src/main/java/ru/remkomstroy/repo/TenderRepository.java" title="TenderRepository.java, строка 377"><code>TenderRepository.recordWinner()</code></a>.</p>
+<p>Ресурс читает ID предложения и обоснование. Сервис проверяет рейтинг и специализацию, репозитории сохраняют назначение и закрывают лот. Затем сохраняется график.</p>
+</details>
+<details class="endpoint" id="api-tender_cancel">
+<summary><strong>POST</strong> <code>/tenders/{id}/cancel</code> · Отменить тендер <span class="http-status">· 204</span></summary>
+<p><strong>Доступ.</strong> Администратор.</p>
+<p><strong>Вход.</strong> Параметры <code>id: int64</code> (путь). Запрос без тела.</p>
+<p><strong>Ответ 204.</strong> Без тела.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/TenderApi.java" title="TenderApi.java, строка 114"><code>TenderApi.cancel()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/tender/TenderService.java" title="TenderService.java, строка 236"><code>TenderService.cancelTender()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/TenderRepository.java" title="TenderRepository.java, строка 403"><code>TenderRepository.status()</code></a>.</p>
+<p>Ресурс передаёт тендер. Сервис допускает отмену до назначения победителя. Репозиторий проверяет ожидаемый статус и записывает CANCELLED.</p>
+</details>
+<details class="endpoint" id="api-tender_refuseAward">
+<summary><strong>POST</strong> <code>/tenders/{id}/refuse-award</code> · Отказаться от назначения <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Победивший подрядчик.</p>
+<p><strong>Вход.</strong> Параметры <code>id: int64</code> (путь). Запрос без тела.</p>
+<p><strong>Ответ 200.</strong> <code>TenderHttp.TenderResponse</code> · <code>tenderId: int64</code>, <code>invitationCount: int32</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/TenderApi.java" title="TenderApi.java, строка 120"><code>TenderApi.refuseAward()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/tender/TenderService.java" title="TenderService.java, строка 248"><code>TenderService.refuseAward()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/PlanRepository.java" title="PlanRepository.java, строка 240"><code>PlanRepository.unassign()</code></a>, <a href="../../backend/src/main/java/ru/remkomstroy/service/tender/TenderService.java" title="TenderService.java, строка 290"><code>TenderService.open()</code></a>.</p>
+<p>Ресурс передаёт закрытый тендер. Сервис проверяет победителя, репозиторий снимает назначение с ещё не начатых работ, сервис открывает повторный лот.</p>
+</details>
+<h3>Журнал и материалы</h3>
+<details class="endpoint" id="api-workjournal_journal">
+<summary><strong>GET</strong> <code>/work-journal/projects/{projectId}/works/{workCode}/journal</code> · Получить журнал <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Участник с доступом.</p>
+<p><strong>Вход.</strong> Параметры <code>projectId: int64</code> (путь), <code>workCode: строка</code> (путь). Запрос без тела.</p>
+<p><strong>Ответ 200.</strong> <code>WorkJournalHttp.JournalResponse</code> · <code>entries: массив WorkJournalHttp.EntryResponse</code>, <code>evidence: массив WorkJournalHttp.EvidenceResponse</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/WorkJournalApi.java" title="WorkJournalApi.java, строка 27"><code>WorkJournalApi.journal()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/journal/WorkJournalService.java" title="WorkJournalService.java, строка 95"><code>WorkJournalService.view()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/WorkJournalRepository.java" title="WorkJournalRepository.java, строка 66"><code>WorkJournalRepository.entries()</code></a>, <a href="../../backend/src/main/java/ru/remkomstroy/repo/WorkJournalRepository.java" title="WorkJournalRepository.java, строка 90"><code>WorkJournalRepository.evidence()</code></a>.</p>
+<p>Ресурс принимает проект и код работы. Сервис проверяет доступ. Репозиторий читает журнал и список материалов для актуальной версии.</p>
+</details>
+<details class="endpoint" id="api-workjournal_append">
+<summary><strong>POST</strong> <code>/work-journal/projects/{projectId}/works/{workCode}/journal</code> · Добавить запись <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Исполнитель работы.</p>
+<p><strong>Вход.</strong> Параметры <code>projectId: int64</code> (путь), <code>workCode: строка</code> (путь). Тело <code>WorkJournalHttp.EntryRequest</code> · <code>performedOn: date</code>, <code>description: строка</code>, <code>completedVolume: число (необяз.)</code>, <code>materials: строка (необяз.)</code>.</p>
+<p><strong>Ответ 200.</strong> <code>WorkJournalHttp.EntryCreatedResponse</code> · <code>entryId: int64</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/WorkJournalApi.java" title="WorkJournalApi.java, строка 37"><code>WorkJournalApi.append()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/journal/WorkJournalService.java" title="WorkJournalService.java, строка 53"><code>WorkJournalService.append()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/WorkJournalRepository.java" title="WorkJournalRepository.java, строка 25"><code>WorkJournalRepository.append()</code></a>.</p>
+<p>Ресурс принимает дату, описание, объём и материалы. Сервис проверяет исполнителя и состояние работы. Репозиторий добавляет запись журнала.</p>
+</details>
+<details class="endpoint" id="api-workjournal_upload">
+<summary><strong>POST</strong> <code>/work-journal/projects/{projectId}/works/{workCode}/evidence</code> · Загрузить материал <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Исполнитель работы.</p>
+<p><strong>Вход.</strong> Параметры <code>projectId: int64</code> (путь), <code>workCode: строка</code> (путь). Тело <code>WorkJournalHttp.UploadRequest</code> · <code>kind: строка [PHOTO, ACT, TEST_REPORT]</code>, <code>fileName: строка</code>, <code>mediaType: строка</code>, <code>base64: byte</code>.</p>
+<p><strong>Ответ 200.</strong> <code>WorkJournalHttp.EvidenceCreatedResponse</code> · <code>evidenceId: int64</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/WorkJournalApi.java" title="WorkJournalApi.java, строка 52"><code>WorkJournalApi.upload()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/journal/WorkJournalService.java" title="WorkJournalService.java, строка 72"><code>WorkJournalService.upload()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/HttpMapper.java" title="HttpMapper.java"><code>HttpMapper.toCommand()</code></a>, <a href="../../backend/src/main/java/ru/remkomstroy/repo/WorkJournalRepository.java" title="WorkJournalRepository.java, строка 46"><code>WorkJournalRepository.upload()</code></a>.</p>
+<p>Ресурс получает Base64, маппер декодирует байты, сервис проверяет тип и размер, репозиторий сохраняет содержимое и метаданные.</p>
+</details>
+<details class="endpoint" id="api-workjournal_download">
+<summary><strong>GET</strong> <code>/work-journal/projects/{projectId}/works/{workCode}/evidence/{id}</code> · Скачать материал <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Участник с доступом.</p>
+<p><strong>Вход.</strong> Параметры <code>projectId: int64</code> (путь), <code>workCode: строка</code> (путь), <code>id: int64</code> (путь), <code>version: int32</code> (запрос) (необяз.). Запрос без тела.</p>
+<p><strong>Ответ 200.</strong> байты файла (<code>application/octet-stream</code>).</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/WorkJournalApi.java" title="WorkJournalApi.java, строка 68"><code>WorkJournalApi.download()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/journal/WorkJournalService.java" title="WorkJournalService.java, строка 107"><code>WorkJournalService.download()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/WorkJournalRepository.java" title="WorkJournalRepository.java, строка 108"><code>WorkJournalRepository.evidenceContents()</code></a>.</p>
+<p>Ресурс принимает проект, работу, вложение и необязательную версию. Сервис проверяет доступ. Репозиторий читает байты вложения указанной работы.</p>
+</details>
+<h3>Приёмка</h3>
+<details class="endpoint" id="api-acceptance_acceptWork">
+<summary><strong>POST</strong> <code>/projects/{projectId}/works/{workCode}/accept</code> · Принять работу <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Эксперт.</p>
+<p><strong>Вход.</strong> Параметры <code>projectId: int64</code> (путь), <code>workCode: строка</code> (путь). Запрос без тела.</p>
+<p><strong>Ответ 200.</strong> <code>AcceptanceHttp.AcceptanceResponse</code> · <code>projectId: int64</code>, <code>versionNo: int32</code>, <code>acceptedCount: int64</code>, <code>remainingCount: int64</code>, <code>readyToClose: логическое</code>, <code>unlockedWorks: массив int64</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/AcceptanceApi.java" title="AcceptanceApi.java, строка 25"><code>AcceptanceApi.acceptWork()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/acceptance/AcceptanceService.java" title="AcceptanceService.java, строка 100"><code>AcceptanceService.acceptWork()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/Stage2Repository.java" title="Stage2Repository.java, строка 78"><code>Stage2Repository.acceptWork()</code></a>.</p>
+<p>Ресурс передаёт контекст работы. Сервис проверяет статус и зависимости. Функция PostgreSQL записывает приёмку и возвращает состояние проекта и преемников.</p>
+</details>
+<details class="endpoint" id="api-acceptance_returnForRework">
+<summary><strong>POST</strong> <code>/projects/{projectId}/works/{workCode}/rework</code> · Вернуть на доработку <span class="http-status">· 204</span></summary>
+<p><strong>Доступ.</strong> Эксперт.</p>
+<p><strong>Вход.</strong> Параметры <code>projectId: int64</code> (путь), <code>workCode: строка</code> (путь). Тело <code>AcceptanceHttp.ReworkRequest</code> · <code>remarks: строка</code>, <code>deadline: date</code>.</p>
+<p><strong>Ответ 204.</strong> Без тела.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/AcceptanceApi.java" title="AcceptanceApi.java, строка 37"><code>AcceptanceApi.returnForRework()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/acceptance/AcceptanceService.java" title="AcceptanceService.java, строка 118"><code>AcceptanceService.returnForRework()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/Stage2Repository.java" title="Stage2Repository.java, строка 99"><code>Stage2Repository.registerRework()</code></a>.</p>
+<p>Ресурс принимает замечание и дату. Сервис проверяет готовность к приёмке. Процедура записывает решение REWORK и меняет статус, сервис очищает дату окончания.</p>
+</details>
+<details class="endpoint" id="api-acceptance_submit">
+<summary><strong>POST</strong> <code>/projects/{projectId}/works/{workCode}/submit</code> · Передать на приёмку <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Исполнитель работы.</p>
+<p><strong>Вход.</strong> Параметры <code>projectId: int64</code> (путь), <code>workCode: строка</code> (путь). Тело <code>AcceptanceHttp.Submission</code> · <code>evidenceIds: массив int64</code>.</p>
+<p><strong>Ответ 200.</strong> <code>AcceptanceHttp.SubmissionResponse</code> · <code>submissionId: int64</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/AcceptanceApi.java" title="AcceptanceApi.java, строка 53"><code>AcceptanceApi.submit()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/acceptance/AcceptanceService.java" title="AcceptanceService.java, строка 59"><code>AcceptanceService.submitForAcceptance()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/WorkJournalRepository.java" title="WorkJournalRepository.java, строка 119"><code>WorkJournalRepository.submit()</code></a>.</p>
+<p>Ресурс читает ID материалов. Сервис проверяет комплект и объём. Репозиторий создаёт передачу с файлами, после чего сервис переводит этап на приёмку.</p>
+</details>
+<h3>Скрытые дефекты и изменение плана</h3>
+<details class="endpoint" id="api-changerequest_report">
+<summary><strong>POST</strong> <code>/changes/projects/{projectId}/works/{workCode}</code> · Сообщить о дефекте <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Исполнитель работы.</p>
+<p><strong>Вход.</strong> Параметры <code>projectId: int64</code> (путь), <code>workCode: строка</code> (путь). Тело <code>ChangeRequestHttp.DefectRequest</code> · <code>description: строка</code>, <code>elementId: int64</code>, <code>volume: число</code>, <code>blocksWork: логическое (необяз.)</code>, <code>photoIds: массив int64</code>.</p>
+<p><strong>Ответ 200.</strong> <code>ChangeRequestHttp.ReportedResponse</code> · <code>requestId: int64</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/ChangeRequestApi.java" title="ChangeRequestApi.java, строка 27"><code>ChangeRequestApi.report()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/plan/ChangeRequestService.java" title="ChangeRequestService.java, строка 82"><code>ChangeRequestService.reportDefect()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/ChangeRequestRepository.java" title="ChangeRequestRepository.java, строка 33"><code>ChangeRequestRepository.insert()</code></a>, <a href="../../backend/src/main/java/ru/remkomstroy/repo/ChangeRequestRepository.java" title="ChangeRequestRepository.java, строка 85"><code>ChangeRequestRepository.attach()</code></a>.</p>
+<p>Ресурс передаёт работу, элемент, описание, объём, блокировку и фото. Сервис проверяет автора и объект, репозиторий сохраняет запрос и связи с фото.</p>
+</details>
+<details class="endpoint" id="api-changerequest_list">
+<summary><strong>GET</strong> <code>/changes/projects/{projectId}</code> · Получить запросы проекта <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Участник с доступом.</p>
+<p><strong>Вход.</strong> Параметры <code>projectId: int64</code> (путь). Запрос без тела.</p>
+<p><strong>Ответ 200.</strong> массив <code>ChangeRequestHttp.ChangeResponse</code> · <code>id: int64</code>, <code>projectId: int64</code>, <code>sourceWorkId: int64</code>, <code>workCode: строка</code>, <code>elementId: int64</code>, <code>authorId: int64</code>, <code>description: строка</code>, <code>status: строка</code>, <code>explanation: строка / null</code>, <code>proposedVolume: число / null</code>, <code>blocksSourceWork: логическое</code>, <code>expertId: int64 / null</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/ChangeRequestApi.java" title="ChangeRequestApi.java, строка 42"><code>ChangeRequestApi.list()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/plan/ChangeRequestService.java" title="ChangeRequestService.java, строка 110"><code>ChangeRequestService.list()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/ChangeRequestRepository.java" title="ChangeRequestRepository.java, строка 70"><code>ChangeRequestRepository.list()</code></a>.</p>
+<p>Ресурс передаёт ID проекта. Сервис проверяет доступ. Репозиторий читает запросы, статусы и заключения экспертов.</p>
+</details>
+<details class="endpoint" id="api-changerequest_review">
+<summary><strong>POST</strong> <code>/changes/{id}/review</code> · Рассмотреть запрос <span class="http-status">· 204</span></summary>
+<p><strong>Доступ.</strong> Технический эксперт.</p>
+<p><strong>Вход.</strong> Параметры <code>id: int64</code> (путь). Тело <code>ChangeRequestHttp.DecisionRequest</code> · <code>decision: строка [APPROVED, REJECTED, NEEDS_CLARIFICATION]</code>, <code>explanation: строка</code>.</p>
+<p><strong>Ответ 204.</strong> Без тела.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/ChangeRequestApi.java" title="ChangeRequestApi.java, строка 51"><code>ChangeRequestApi.review()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/plan/ChangeRequestService.java" title="ChangeRequestService.java, строка 133"><code>ChangeRequestService.review()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/ChangeRequestRepository.java" title="ChangeRequestRepository.java, строка 101"><code>ChangeRequestRepository.review()</code></a>.</p>
+<p>Ресурс принимает решение с пояснением. Сервис проверяет его допустимость. Репозиторий записывает решение и автора экспертизы.</p>
+</details>
+<details class="endpoint" id="api-changerequest_clarify">
+<summary><strong>POST</strong> <code>/changes/{id}/clarify</code> · Уточнить запрос <span class="http-status">· 204</span></summary>
+<p><strong>Доступ.</strong> Подрядчик, автор запроса.</p>
+<p><strong>Вход.</strong> Параметры <code>id: int64</code> (путь). Тело <code>ChangeRequestClarification</code> · <code>description: строка</code>, <code>volume: число</code>, <code>blocksWork: логическое (необяз.)</code>.</p>
+<p><strong>Ответ 204.</strong> Без тела.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/ChangeRequestApi.java" title="ChangeRequestApi.java, строка 61"><code>ChangeRequestApi.clarify()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/plan/ChangeRequestService.java" title="ChangeRequestService.java, строка 146"><code>ChangeRequestService.resubmit()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/ChangeRequestRepository.java" title="ChangeRequestRepository.java, строка 116"><code>ChangeRequestRepository.resubmit()</code></a>.</p>
+<p>Ресурс читает уточнение. Сервис проверяет автора. Репозиторий заменяет описание, объём и блокировку и возвращает запрос на рассмотрение.</p>
+</details>
+<details class="endpoint" id="api-changerequest_publish">
+<summary><strong>POST</strong> <code>/changes/{id}/publish</code> · Опубликовать новый план <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Администратор.</p>
+<p><strong>Вход.</strong> Параметры <code>id: int64</code> (путь). Тело <code>ChangeRequestHttp.PublishRequest</code> · <code>workTypeId: int64</code>, <code>name: строка</code>, <code>estimatedDays: int32</code>, <code>volume: число (необяз.)</code>, <code>tenderDeadline: date-time (необяз.)</code>.</p>
+<p><strong>Ответ 200.</strong> <code>ChangeRequestHttp.PublishedResponse</code> · <code>version: int32</code>, <code>addedWorkId: int64</code>, <code>contractorId: int64 / null</code>, <code>openedTenders: массив int64</code>, <code>schedule: PlanHttp.Schedule</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/ChangeRequestApi.java" title="ChangeRequestApi.java, строка 71"><code>ChangeRequestApi.publish()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/plan/ChangeRequestService.java" title="ChangeRequestService.java, строка 163"><code>ChangeRequestService.publishChange()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/service/plan/PlanVersionFactory.java" title="PlanVersionFactory.java, строка 18"><code>PlanVersionFactory.copy()</code></a>, <a href="../../backend/src/main/java/ru/remkomstroy/repo/ChangeRequestRepository.java" title="ChangeRequestRepository.java, строка 132"><code>ChangeRequestRepository.done()</code></a>, <a href="../../backend/src/main/java/ru/remkomstroy/service/tender/TenderService.java" title="TenderService.java, строка 268"><code>TenderService.reissueTenders()</code></a>.</p>
+<p>Ресурс читает параметры дополнительной работы. Сервис применяет одобренное изменение, фабрика копирует граф, репозиторий инициирует повышение версии, сервис тендеров переносит незакрытые лоты.</p>
+</details>
+<h3>Контроль и гарантии</h3>
+<details class="endpoint" id="api-monitoring_alerts">
+<summary><strong>GET</strong> <code>/monitoring/alerts</code> · Получить уведомления <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Администратор.</p>
+<p><strong>Вход.</strong> Без тела.</p>
+<p><strong>Ответ 200.</strong> массив <code>MonitoringHttp.AlertResponse</code> · <code>id: int64</code>, <code>workId: int64</code>, <code>workCode: строка</code>, <code>plannedEnd: date-time</code>, <code>createdAt: date-time</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/MonitoringApi.java" title="MonitoringApi.java, строка 29"><code>MonitoringApi.alerts()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/monitoring/MonitoringService.java" title="MonitoringService.java, строка 63"><code>MonitoringService.alerts()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/MonitoringRepository.java" title="MonitoringRepository.java, строка 48"><code>MonitoringRepository.alerts()</code></a>.</p>
+<p>Ресурс запрашивает уведомления текущего пользователя. Сервис проверяет роль, репозиторий возвращает его непрочитанные записи.</p>
+</details>
+<details class="endpoint" id="api-monitoring_markRead">
+<summary><strong>POST</strong> <code>/monitoring/alerts/{id}/read</code> · Прочитать уведомление <span class="http-status">· 204</span></summary>
+<p><strong>Доступ.</strong> Администратор, получатель.</p>
+<p><strong>Вход.</strong> Параметры <code>id: int64</code> (путь). Запрос без тела.</p>
+<p><strong>Ответ 204.</strong> Без тела.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/MonitoringApi.java" title="MonitoringApi.java, строка 37"><code>MonitoringApi.markRead()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/monitoring/MonitoringService.java" title="MonitoringService.java, строка 77"><code>MonitoringService.markRead()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/MonitoringRepository.java" title="MonitoringRepository.java, строка 70"><code>MonitoringRepository.markRead()</code></a>.</p>
+<p>Ресурс передаёт ID уведомления. Сервис проверяет роль. Репозиторий отмечает прочитанной запись этого получателя.</p>
+</details>
+<details class="endpoint" id="api-monitoring_status">
+<summary><strong>GET</strong> <code>/monitoring/projects/{id}/status</code> · Получить статус проекта <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Участник с доступом.</p>
+<p><strong>Вход.</strong> Параметры <code>id: int64</code> (путь). Запрос без тела.</p>
+<p><strong>Ответ 200.</strong> <code>MonitoringHttp.StatusResponse</code> · <code>status: строка</code>, <code>version: int32</code>, <code>works: массив MonitoringHttp.ExecutionResponse</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/MonitoringApi.java" title="MonitoringApi.java, строка 43"><code>MonitoringApi.status()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/monitoring/MonitoringService.java" title="MonitoringService.java, строка 82"><code>MonitoringService.status()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/MonitoringRepository.java" title="MonitoringRepository.java, строка 80"><code>MonitoringRepository.execution()</code></a>.</p>
+<p>Ресурс передаёт ID проекта. Сервис выбирает актуальную версию и проверяет доступ. Репозиторий читает состояния и сохранённые даты выполнения.</p>
+</details>
+<details class="endpoint" id="api-monitoring_completion">
+<summary><strong>GET</strong> <code>/monitoring/projects/{id}/completion</code> · Получить итоги и гарантии <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Участник с доступом.</p>
+<p><strong>Вход.</strong> Параметры <code>id: int64</code> (путь). Запрос без тела.</p>
+<p><strong>Ответ 200.</strong> <code>MonitoringHttp.CompletionResponse</code> · <code>warranties: массив MonitoringHttp.WarrantyResponse</code>, <code>contractorHistory: объект со значениями BidHttp.History</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/MonitoringApi.java" title="MonitoringApi.java, строка 50"><code>MonitoringApi.completion()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/monitoring/MonitoringService.java" title="MonitoringService.java, строка 103"><code>MonitoringService.completion()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/MonitoringRepository.java" title="MonitoringRepository.java, строка 107"><code>MonitoringRepository.warranties()</code></a>, <a href="../../backend/src/main/java/ru/remkomstroy/repo/TenderRepository.java" title="TenderRepository.java, строка 257"><code>TenderRepository.history()</code></a>.</p>
+<p>Ресурс передаёт закрытый проект. Сервис собирает итоги, репозитории вычисляют сроки гарантий и прочитывают показатели подрядчиков.</p>
+</details>
+<details class="endpoint" id="api-monitoring_claim">
+<summary><strong>POST</strong> <code>/monitoring/projects/{id}/works/{code}/warranty-claims</code> · Подать гарантийное обращение <span class="http-status">· 200</span></summary>
+<p><strong>Доступ.</strong> Администратор.</p>
+<p><strong>Вход.</strong> Параметры <code>id: int64</code> (путь), <code>code: строка</code> (путь). Тело <code>MonitoringHttp.Claim</code> · <code>description: строка</code>.</p>
+<p><strong>Ответ 200.</strong> <code>MonitoringHttp.ClaimResponse</code> · <code>claimId: int64</code>.</p>
+<p><strong>Ресурс и сервис.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/api/MonitoringApi.java" title="MonitoringApi.java, строка 58"><code>MonitoringApi.claim()</code></a> → <a href="../../backend/src/main/java/ru/remkomstroy/service/monitoring/MonitoringService.java" title="MonitoringService.java, строка 137"><code>MonitoringService.fileClaim()</code></a>.<br><strong>Вызовы при исполнении.</strong> <a href="../../backend/src/main/java/ru/remkomstroy/repo/MonitoringRepository.java" title="MonitoringRepository.java, строка 149"><code>MonitoringRepository.claim()</code></a>.</p>
+<p>Ресурс передаёт работу и описание. Сервис проверяет статус проекта и действующую гарантию. Репозиторий пишет обращение.</p>
+</details>
+</section>
+</main>
+<footer>Источники проекта · <a href="../../РемКомСтрой_Этап_1.docx">Отчёт первого этапа</a> · <a href="../task.md">Задание</a> · <a href="report.pdf">Отчёт третьего этапа</a> · <a href="../uml_stage3/data-contracts.svg">UML передачи данных</a></footer>
+<script>
+function openRoute() {
+  const target = document.getElementById(location.hash.slice(1));
+  if (target instanceof HTMLDetailsElement) target.open = true;
+}
+window.addEventListener('hashchange', openRoute);
+openRoute();
+</script>
+</body>
+</html>

@@ -2,42 +2,31 @@
 title РемКомСтрой — U2 · Провести тендер / тендер и приглашения
 skinparam defaultFontName Arial
 skinparam shadowing false
-skinparam maxMessageSize 245
+skinparam maxMessageSize 230
 hide footbox
-actor "Администратор" as Admin
-actor "Подрядчик" as Contractor
-participant TenderApiImpl as Api #E8F0FB
-participant TenderServiceImpl as Service #E5F3EE
-participant TenderRepository as Tender #FFF4DC
-participant InvitationRepository as Invite #FFF4DC
 
-Admin -> Api : Создать тендерный лот\ncreateTender(projectId, workIds, deadline)
-Api -> Service : createTender(actor, projectId, workIds, deadline)
-Service -> Tender : insertTender(tender, workIds)
-Admin -> Api : Пригласить подходящих подрядчиков\ninviteEligibleContractors(tenderId)
-Api -> Service : inviteEligibleContractors(actor, tenderId)
-Service -> Tender : findEligibleContractors(tenderId)
-alt Найдены подходящие подрядчики
-  Service -> Invite : saveInvitations(tenderId, contractorIds)
-else Нет подходящих подрядчиков
-  Api --> Admin : Лот остался без приглашений
-end
+actor Администратор as Admin
+actor Подрядчик as Contractor
+participant TenderApi as Api #E8F0FB
+participant TenderService as Service #E5F3EE
+participant TenderRepository as Tenders #FFF4DC
 
-Contractor -> Api : Принять или отклонить приглашение\nrespondToInvitation(tenderId, response, reason)
-Api -> Service : respondToInvitation(actor, tenderId, response, reason)
-Service -> Invite : recordResponse(tenderId, contractorId, response, reason)
-
-opt Приглашение принято
-  loop Подача или замена предложения
-    Contractor -> Api : Подать или заменить предложение\nsubmitBid(tenderId, offer)
-    Api -> Service : submitBid(actor, tenderId, offer)
-    Service -> Tender : lockTender(tenderId)
-    Service -> Invite : findInvitation(tenderId, contractorId)
-    alt Лот открыт, срок подачи действует
-      Service -> Tender : appendBidRevision(bid)
-    else Срок подачи истёк или лот закрыт
-      Api --> Contractor : Предложение отклонено
-    end
+Admin -> Api : Открыть лот
+Api -> Service : createTender(login, проект, параметры)
+Service -> Tenders : insert(проект, версия, название, срок)
+Service -> Tenders : addWork(тендер, работа)
+Service -> Tenders : inviteEligible(тендер)
+Tenders --> Service : число приглашённых компаний
+Contractor -> Api : Ответить на приглашение
+Api -> Service : respond(login, тендер, ответ)
+Service -> Tenders : respond(тендер, компания, статус, причина)
+opt Компания приняла приглашение
+  loop До окончания срока подачи
+    Contractor -> Api : Подать или обновить предложение
+    Api -> Service : submitBid(login, тендер, условия)
+    Service -> Tenders : acceptedInvitation(тендер, компания)
+    Service -> Tenders : stillEligible(тендер, компания)
+    Service -> Tenders : appendBid(тендер, компания, условия)
   end
 end
 @enduml

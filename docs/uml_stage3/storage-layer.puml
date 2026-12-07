@@ -1,5 +1,6 @@
 @startuml
-title РемКомСтрой — контракты хранилища
+!pragma layout elk
+title РемКомСтрой — классы слоя хранения
 skinparam linetype ortho
 skinparam defaultFontName Arial
 skinparam shadowing false
@@ -11,41 +12,24 @@ hide circle
 hide empty members
 
 package "Проекты и работы" as CoreStorage {
-  interface RepairRepository #F2ECFA
-  class RepairRepositoryImpl #FFF4DC
-  RepairRepositoryImpl ..|> RepairRepository
-  interface PlanRepository #F2ECFA
-  class PlanRepositoryImpl #FFF4DC
-  PlanRepositoryImpl ..|> PlanRepository
-  interface TenderRepository #F2ECFA
-  class TenderRepositoryImpl #FFF4DC
-  TenderRepositoryImpl ..|> TenderRepository
-  interface ChangeRequestRepository #F2ECFA
-  class ChangeRequestRepositoryImpl #FFF4DC
-  ChangeRequestRepositoryImpl ..|> ChangeRequestRepository
-  interface WorkJournalRepository #F2ECFA
-  class WorkJournalRepositoryImpl #FFF4DC
-  WorkJournalRepositoryImpl ..|> WorkJournalRepository
+  class RepairRepository #FFF4DC
+  class PlanRepository #FFF4DC
+  class TenderRepository #FFF4DC
+  class ChangeRequestRepository #FFF4DC
+  class WorkJournalRepository #FFF4DC
+  class Stage2Repository <<Adapter>> #FFF4DC
 }
 
 package "Доступ и сопровождение" as SupportStorage {
-  interface AccessRepository #F2ECFA
-  class AccessRepositoryImpl #FFF4DC
-  AccessRepositoryImpl ..|> AccessRepository
-  interface CredentialRepository #F2ECFA
-  class CredentialRepositoryImpl #FFF4DC
-  CredentialRepositoryImpl ..|> CredentialRepository
-  interface CatalogRepository #F2ECFA
-  class CatalogRepositoryImpl #FFF4DC
-  CatalogRepositoryImpl ..|> CatalogRepository
-  interface MonitoringRepository #F2ECFA
-  class MonitoringRepositoryImpl #FFF4DC
-  MonitoringRepositoryImpl ..|> MonitoringRepository
-  interface AuditRepository #F2ECFA
-  class AuditRepositoryImpl #FFF4DC
-  AuditRepositoryImpl ..|> AuditRepository
+  class AccessRepository #FFF4DC
+  class CredentialRepository #FFF4DC
+  class CatalogRepository #FFF4DC
+  class MonitoringRepository #FFF4DC
+  class AuditRepository #FFF4DC
 }
 
-RepairRepository -[hidden]down-> AccessRepositoryImpl
-WorkJournalRepository -[hidden]down-> AuditRepositoryImpl
+RepairRepository -[hidden]down-> AccessRepository
+WorkJournalRepository -[hidden]down-> AuditRepository
+RepairRepository -down-> Stage2Repository
+TenderRepository -down-> Stage2Repository
 @enduml

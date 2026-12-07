@@ -8,7 +8,7 @@ import urllib.request
 
 base = f"http://127.0.0.1:{os.environ['REMKOMSTROY_PORT']}/remkomstroy/api"
 date = dt.datetime.now(dt.timezone.utc).date().isoformat()
-def call(role, method, path, body=None, expected=200):
+def call(role, method, path, body=None, expected=200, *, binary=False):
     url = base + path
     headers = {}
     if role and role.startswith("Bearer "):
@@ -23,9 +23,13 @@ def call(role, method, path, body=None, expected=200):
     try:
         with urllib.request.urlopen(request,timeout=10) as response:
             status, data = response.status, response.read()
+            if binary:
+                assert response.headers.get_content_type() == 'application/octet-stream'
     except urllib.error.HTTPError as error:
         status, data = error.code, error.read()
     assert status==expected,(role,method,path,status,data.decode(errors='replace'))
+    if binary:
+        return data
     return json.loads(data) if data else None
 
 created=call('admin','POST','/projects',dict(name='Demo',defect='Ремонт проёма',
@@ -53,6 +57,7 @@ call('admin','POST',lot+'/winner',dict(bidId=bid))
 assert [w['workCode'] for w in call('contractor','GET',route+'/ready-works')]==[code]
 call('contractor','POST',route+'/start/'+code,expected=204)
 photo=call('contractor','POST','/work-journal'+work+'/evidence',dict(kind='PHOTO',fileName='photo.jpg',mediaType='image/jpeg',base64='YQ=='))['evidenceId']
+assert call('contractor', 'GET', f'/work-journal{work}/evidence/{photo}', binary=True) == b'a'
 change=call('contractor','POST','/changes'+work,dict(description='Трещина',elementId=2,volume=1,blocksWork=True,photoIds=[photo]))['requestId']
 call('expert','POST',f'/changes/{change}/review',dict(decision='APPROVED',explanation='Усилить'),204)
 published=call('admin','POST',f'/changes/{change}/publish',dict(workTypeId=1,name='Дополнительная работа',estimatedDays=1))

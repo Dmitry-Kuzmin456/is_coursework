@@ -1,4 +1,5 @@
 @startuml
+!pragma layout elk
 title РемКомСтрой — общая диаграмма классов
 skinparam linetype ortho
 skinparam defaultFontName Arial
@@ -10,48 +11,45 @@ skinparam ArrowColor #42546D
 hide circle
 hide empty members
 
-package "REST API" {
-  interface RepairApi #E8F0FB
-  class RepairApiImpl #E8F0FB
-  interface AcceptanceApi #E8F0FB
-  class AcceptanceApiImpl #E8F0FB
-  interface AuthApi #E8F0FB
-  class AuthApiImpl #E8F0FB
-  RepairApiImpl ..|> RepairApi
-  AcceptanceApiImpl ..|> AcceptanceApi
-  AuthApiImpl ..|> AuthApi
+package "api · REST" {
+  class RepairApi #E8F0FB
+  class AcceptanceApi #E8F0FB
+  class AuthApi #E8F0FB
+  class AuthFilter #E8F0FB
+  class WorkJournalApi #E8F0FB
 }
-package "Бизнес-логика" {
-  interface RepairService #E5F3EE
-  class RepairServiceImpl #E5F3EE
-  interface AcceptanceService #E5F3EE
-  class AcceptanceServiceImpl #E5F3EE
-  interface AuthService #E5F3EE
-  class AuthServiceImpl #E5F3EE
-  RepairServiceImpl ..|> RepairService
-  AcceptanceServiceImpl ..|> AcceptanceService
-  AuthServiceImpl ..|> AuthService
+package "service · Бизнес-логика" {
+  class RepairService #E5F3EE
+  class AcceptanceService #E5F3EE
+  class AuthService #E5F3EE
 }
-package "Хранение" {
-  interface RepairRepository #F2ECFA
-  class RepairRepositoryImpl #FFF4DC
-  interface AcceptanceRepository #F2ECFA
-  class Stage2RepositoryImpl #FFF4DC
-  interface CredentialRepository #F2ECFA
-  class CredentialRepositoryImpl #FFF4DC
-  RepairRepositoryImpl ..|> RepairRepository
-  Stage2RepositoryImpl ..|> AcceptanceRepository
-  CredentialRepositoryImpl ..|> CredentialRepository
+package "repo · Хранение" {
+  class RepairRepository #FFF4DC
+  class Stage2Repository #FFF4DC
+  class CredentialRepository #FFF4DC
+}
+package "schema · Данные HTTP" {
+  class Acceptance_schema #E8F0FB
+  class WorkJournal_schema #E8F0FB
+}
+package "model · Модель приложения" {
+  class Plan #F6F8FC
+  class RepairProjectEntity #F6F8FC
 }
 interface EntityManager <<JPA>> #F2ECFA
 
-RepairApiImpl -down-> RepairService
-AcceptanceApiImpl -down-> AcceptanceService
-AuthApiImpl -down-> AuthService
-RepairServiceImpl -down-> RepairRepository
-AcceptanceServiceImpl -down-> AcceptanceRepository
-AuthServiceImpl -down-> CredentialRepository
-RepairRepositoryImpl -down-> EntityManager
-Stage2RepositoryImpl -down-> EntityManager
-CredentialRepositoryImpl .down.> EntityManager
+AcceptanceApi ..> Acceptance_schema
+WorkJournalApi ..> WorkJournal_schema
+RepairApi -down-> RepairService
+AcceptanceApi -down-> AcceptanceService
+AuthApi -down-> AuthService
+AuthFilter -down-> AuthService
+RepairService -down-> RepairRepository
+RepairService ..> Plan
+AcceptanceService -down-> Stage2Repository
+AuthService -down-> CredentialRepository
+RepairRepository -down-> EntityManager
+RepairRepository ..> RepairProjectEntity
+Stage2Repository -down-> EntityManager
+CredentialRepository .down.> EntityManager
 @enduml

@@ -2,10 +2,14 @@
 \usepackage[margin=16mm]{geometry}
 \usepackage{fontspec}
 \setmainfont{Times New Roman}
+\setmonofont[Scale=0.88]{Menlo}
 \usepackage{graphicx}
 \usepackage{pdflscape}
+\usepackage{fancyvrb}
+\usepackage{booktabs,tabularx}
 \usepackage[unicode,hidelinks]{hyperref}
 \setlength{\parindent}{0pt}
+\DefineVerbatimEnvironment{Democode}{Verbatim}{fontsize=\small}
 
 \newcommand{\diagramdetails}{}
 \newcommand{\diagramheight}{.81\vsize}
@@ -20,6 +24,11 @@
   \vfill
   \diagramdetails
   \clearpage
+}
+
+\newcommand{\usecase}[2]{%
+  \pdfbookmark[0]{#1. #2}{block-#1}%
+  {\large\bfseries #1. #2\par}%
 }
 
 \begin{document}
@@ -51,14 +60,14 @@
 \diagram{1.1}{Общая диаграмма классов}{overview}
 \diagram{1.2}{Слой REST API}{api-layer}
 \diagram{1.3}{Слой бизнес-логики}{service-layer}
-\diagram{1.4}{Интерфейсы слоя хранения}{storage-layer}
+\diagram{1.4}{Классы слоя хранения}{storage-layer}
 \renewcommand{\diagramheight}{.64\vsize}
 \renewcommand{\diagramdetails}{%
   \begin{minipage}{\linewidth}
-  Миграции 003–005 сохраняют функции, процедуру и триггеры второго этапа.
-  Адаптер вызывает PL/pgSQL через \texttt{EntityManager.createNativeQuery}
-  с привязкой параметров. На WildFly и PostgreSQL проверены все четыре
-  прецедента через REST API, включая откат публикации и повторную приёмку.
+  Функции, процедура и триггеры второго этапа сохранены. Уровень хранения
+  использует их при определении доступных работ, чтении предложений,
+  приёмке и возврате на доработку. Номер плана при публикации изменения
+  повышается прежним триггером.
   \end{minipage}\par
   \vfill
 }
@@ -68,9 +77,305 @@
 \diagram{1.6}{Предметная модель}{domain-model}
 \diagram{1.7}{Передача данных между слоями}{data-contracts}
 \diagram{2.1}{Сквозной ход прецедентов}{use-cases-flow}
-\diagram{2.2}{U1 · Проверка доступности работы}{repair-start-flow}
-\diagram{2.3}{U2 · Рейтинг и выбор победителя}{tender-award-flow}
-\diagram{2.4}{U3 · Приёмка или доработка}{acceptance-flow}
-\diagram{2.5}{U4 · Публикация новой версии}{change-request-flow}
 \end{landscape}
+
+\begingroup
+\raggedright
+\setlength{\parskip}{.6\baselineskip}
+
+\usecase{2.2}{Провести ремонт}
+
+Администратор оформляет заявку на ремонт зарегистрированного элемента объекта.
+Он описывает дефект, указывает приоритет, вид и объём работ, оценивает их
+длительность и при необходимости задаёт желаемый срок окончания. По
+технологическим правилам система дополняет заявку связанными работами и
+определяет, какие из них можно выполнять одновременно, а какие идут друг
+за другом. При противоречивой последовательности план требуется исправить.
+
+Технический эксперт подтверждает состав работ. Администратор утверждает план,
+после чего на свободные работы можно объявить тендер. Назначенный подрядчик
+начинает этап после приёмки всех предшествующих работ и устранения препятствий,
+связанных со скрытыми дефектами. Он ведёт журнал выполненных объёмов и
+использованных материалов, прикладывает фотографии. Когда работа выходит
+за плановый срок, система создаёт уведомление для администратора проекта.
+
+\vspace{7mm}
+\usecase{2.3}{Провести тендер}
+
+Администратор формирует лот из свободных работ утверждённого плана и задаёт
+срок подачи предложений. Система приглашает активные компании, специализации
+которых покрывают все работы лота. Компания принимает приглашение или
+отклоняет его с указанием причины. Приняв приглашение, подрядчик указывает
+цену, длительность, дату начала и срок гарантии. До окончания приёма он
+может обновить предложение. Предыдущий вариант остаётся в истории.
+
+После окончания приёма администратор запускает оценку последних допустимых
+предложений. Система учитывает цену, длительность, а также просрочки,
+доработки и гарантийные обращения по прошлым работам подрядчика.
+Администратор видит стоимость лота и
+прогноз графика для выбранного предложения. При выборе участника ниже
+первого места он указывает причину. После назначения победителя система
+пересчитывает даты работ.
+
+Если подходящих компаний нет, администратор может пересмотреть состав лота
+или пригласить компании после обновления их специализаций. Если победитель
+отказывается до начала назначенных работ, система объявляет лот повторно.
+
+\clearpage
+\usecase{2.4}{Принять этап ремонта}
+
+Подрядчик передаёт результат техническому эксперту. Система сверяет
+выполненный объём по журналу с планом и проверяет комплект материалов.
+Для передачи нужны фотографии, акт и результат испытаний по этой работе.
+Если материалов или объёма недостаточно, подрядчик дополняет журнал или
+комплект и повторяет передачу.
+
+После проверки эксперт принимает этап или возвращает его на доработку с
+замечаниями и сроком исправления. Подрядчик устраняет замечания и снова
+передаёт результат. Зависимая работа становится доступной после приёмки всех
+её предшественников и устранения препятствий из-за скрытых дефектов.
+После приёмки всех обязательных этапов
+администратор закрывает проект. В итогах проекта доступны сведения о сроках
+и гарантиях по условиям выигравших предложений.
+
+\vspace{7mm}
+\usecase{2.5}{Сообщить о скрытом дефекте}
+
+Подрядчик, обнаруживший скрытый дефект, описывает его, указывает элемент
+объекта и предполагаемый объём дополнительной работы, прикладывает фотографии
+и отмечает, мешает ли дефект продолжать исходную работу. Если мешает, на время
+рассмотрения система ограничивает запуск и приёмку затронутых работ.
+
+Технический эксперт одобряет запрос, отклоняет его или возвращает на уточнение.
+После уточнения подрядчик снова передаёт запрос эксперту. При отклонении
+снимается ограничение, введённое этим запросом.
+
+По одобренному запросу администратор добавляет работу и публикует новую версию
+плана. Система пересчитывает сроки и сохраняет предыдущую версию. Если дефект
+мешал продолжать исходную работу, новую работу требуется принять первой.
+Дополнительный этап получает текущий подрядчик, если у его компании есть
+подходящая специализация и она активна. В остальных случаях система открывает
+отдельный тендер. Если публикация прерывается из-за ошибки, действующим
+остаётся предыдущий план.
+
+\endgroup
+\clearpage
+\begingroup
+\raggedright
+\setlength{\parskip}{.55\baselineskip}
+\renewcommand{\arraystretch}{1.2}
+
+\usecase{3.1}{Ремонт. Создать заявку и утвердить план}
+
+Примеры получены на чистом Docker-стенде 7 декабря 2026 года. В Swagger
+откройте нужную ручку, выберите \textbf{Try it out} и \textbf{Execute}.
+Для консоли и Swagger используется один REST API.
+\href{http://127.0.0.1:18080/remkomstroy/swagger.html}{Открыть Swagger UI на локальном стенде}.
+
+\textbf{Вход администратора.} В Swagger выполните \path{/auth/sign-in} и
+вставьте \texttt{accessToken} в \textbf{Authorize}. Для команд ниже сохраните
+токены трёх ролей в \texttt{ADMIN}, \texttt{EXPERT} и \texttt{CONTRACTOR}.
+Эксперт и подрядчик входят как \texttt{expert@example.test} и
+\texttt{contractor@example.test} с тем же тестовым паролем.
+
+\begin{Democode}
+bash backend/demo/start.sh
+API=http://127.0.0.1:18080/remkomstroy/api
+curl -sS -X POST "$API/auth/sign-in" \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"admin@example.test","password":"Local-demo-only-42"}'
+\end{Democode}
+\textbf{HTTP 200.} Ответ содержит \texttt{accessToken},
+\texttt{tokenType: Bearer} и \texttt{idleTimeoutSeconds: 1800}.
+
+\textbf{Swagger.} Администратор открывает «Создать заявку и граф»
+(\texttt{POST} \path{/projects}) и вводит JSON из команды.
+\begin{Democode}
+curl -sS -w '\nHTTP %{http_code}\n' -X POST "$API/projects" \
+  -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application/json' \
+  -d '{"name":"Показ ремонта проёма","defect":"Повреждён оконный проём",
+       "priority":"NORMAL","elementId":2,"workTypeId":1,
+       "volume":1,"estimatedDays":2}'
+\end{Democode}
+\textbf{HTTP 201.} Фрагмент ответа. Работа \texttt{TYPE-1} получила ID \texttt{7}.
+\begin{Democode}
+{
+  "projectId": 2, "version": 1,
+  "graph": {"works": [{"id": 7, "code": "TYPE-1", "status": "PLANNED"}]},
+  "schedule": {"criticalPath": ["TYPE-1"], "finishExclusive": "2026-12-09"}
+}
+\end{Democode}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.43\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Запрос без тела} & \textbf{Что вернулось} \\
+\midrule
+Администратор \texttt{POST} \path{/projects/2/plan/approve}
+  & \textbf{409}. «Эксперт должен подтвердить состав текущего плана». \\
+Эксперт \texttt{POST} \path{/projects/2/plan/confirm}
+  & \textbf{204}. Подтверждение записано. \\
+Администратор повторяет \path{/projects/2/plan/approve}
+  & \textbf{200}. Утверждены проект 2, версия 1 и рассчитанный график. \\
+\bottomrule
+\end{tabularx}\par}
+
+\clearpage
+\usecase{3.2}{Тендер. Получить предложение и выбрать победителя}
+
+Администратор открывает тендер по работе \texttt{7} из утверждённого плана.
+Срок в примере указан в UTC. Для повторного показа задайте новый срок
+и дождитесь его окончания перед расчётом рейтинга.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.36\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Запрос в Swagger} & \textbf{Что отправили и получили} \\
+\midrule
+Администратор \texttt{POST} \path{/tenders/projects/2}
+  & \texttt{\{"name":"Ремонт проёма", "workIds":[7],
+    "deadline":"2026-12-07T17:29:48Z"\}}. \textbf{200},
+    \texttt{tenderId: 2}, \texttt{invitationCount: 2}. \\
+Подрядчик \texttt{GET} \path{/tenders/invitations}
+  & \textbf{200}, приглашение \texttt{tenderId: 2} со статусом \texttt{PENDING}. \\
+Подрядчик \texttt{POST} \path{/tenders/2/invitation}
+  & \texttt{\{"accepted":true\}}. \textbf{204}, приглашение принято. \\
+Подрядчик \texttt{POST} \path{/tenders/2/bids}
+  & \texttt{\{"price":30000, "durationDays":2, "startDate":"2026-12-07",
+    "warrantyMonths":12\}}. \textbf{200}, \texttt{bidId: 3}. \\
+\bottomrule
+\end{tabularx}\par}
+
+\textbf{Swagger.} Администратор открывает «Рассчитать рейтинг»
+(\texttt{POST} \path{/tenders/2/ranking}) и отправляет \texttt{\{\}} для стандартных весов.
+До дедлайна этот запрос вернул \textbf{409}. После дедлайна сервер вернул \textbf{200}.
+
+\begin{Democode}
+curl -sS -w '\nHTTP %{http_code}\n' -X POST "$API/tenders/2/ranking" \
+  -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application/json' \
+  -d '{}'
+\end{Democode}
+\textbf{Фрагмент ответа.} Предложение \texttt{3} заняло первое место.
+\begin{Democode}
+{
+  "runId": 1,
+  "results": [{
+    "rank": 1, "score": 65,
+    "input": {"contractorId": 1, "offer": {"bidId": 3, "price": 30000.0}}
+  }]
+}
+\end{Democode}
+
+Администратор запросил прогноз через \texttt{GET} \path{/tenders/2/bids/3/preview},
+затем отправил \texttt{\{"bidId":3\}} в \texttt{POST} \path{/tenders/2/winner}.
+Оба ответа вернули \textbf{200}, цену \texttt{30000.0} и график до \texttt{2026-12-09}.
+У подрядчика \texttt{GET} \path{/projects/2/ready-works} вернул работу \texttt{TYPE-1},
+после чего \texttt{POST} \path{/projects/2/start/TYPE-1} вернул \textbf{204}.
+
+\clearpage
+\usecase{3.3}{Скрытый дефект. Опубликовать новую версию}
+
+Подрядчик обнаруживает трещину во время выполнения \texttt{TYPE-1}. В запросе
+указано \texttt{blocksWork: true}. Новую работу нужно принять прежде, чем исходную работу можно передать на приёмку.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.40\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Запрос в Swagger} & \textbf{Что отправили и получили} \\
+\midrule
+Подрядчик \texttt{POST} \path{/work-journal/projects/2/works/TYPE-1/evidence}
+  & \texttt{\{"kind":"PHOTO", "fileName":"photo.txt", "mediaType":"text/plain",
+    "base64":"YQ=="\}}. \textbf{200}, \texttt{evidenceId: 1}. \\
+Подрядчик \texttt{POST} \path{/changes/projects/2/works/TYPE-1}
+  & \texttt{\{"description":"Трещина за откосом", "elementId":2,
+    "volume":1, "blocksWork":true, "photoIds":[1]\}}.
+    \textbf{200}, \texttt{requestId: 2}. \\
+Эксперт \texttt{POST} \path{/changes/2/review}
+  & \texttt{\{"decision":"APPROVED", "explanation":"Требуется усиление проёма"\}}.
+    \textbf{204}, решение записано. \\
+\bottomrule
+\end{tabularx}\par}
+
+\textbf{Swagger.} Администратор открывает «Опубликовать новый план»
+(\texttt{POST} \path{/changes/2/publish}) и вводит JSON из команды.
+
+\begin{Democode}
+curl -sS -w '\nHTTP %{http_code}\n' -X POST "$API/changes/2/publish" \
+  -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application/json' \
+  -d '{"workTypeId":1,"name":"Усилить проём","estimatedDays":1}'
+\end{Democode}
+\textbf{HTTP 200.} Фрагмент ответа. Новая работа получила ID \texttt{9},
+а её код первым появился в критическом пути.
+\begin{Democode}
+{
+  "version": 2, "addedWorkId": 9, "contractorId": 1,
+  "openedTenders": [],
+  "schedule": {
+    "criticalPath": ["CHANGE-2", "TYPE-1"],
+    "finishExclusive": "2026-12-10"
+  }
+}
+\end{Democode}
+
+\texttt{GET} \path{/projects/2/versions} вернул \textbf{200} и \texttt{[1, 2]}.
+\texttt{GET} \path{/projects/2/ready-works} под подрядчиком вернул
+\textbf{200} и работу \texttt{CHANGE-2}. Старт через \texttt{POST}
+\path{/projects/2/start/CHANGE-2} вернул \textbf{204}.
+
+\clearpage
+\usecase{3.4}{Приёмка результата и закрытие проекта}
+
+Подрядчик заполняет журнал и передаёт материалы сначала для \texttt{CHANGE-2}.
+После её приёмки он повторяет первые три запроса для \texttt{TYPE-1}.
+Вместо \texttt{WORK} в пути используется код соответствующей работы.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.43\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Запрос в Swagger} & \textbf{Что отправили и получили} \\
+\midrule
+Подрядчик \texttt{POST} \path{/work-journal/projects/2/works/WORK/journal}
+  & \texttt{\{"performedOn":"2026-12-07", "description":"Работа выполнена",
+    "completedVolume":1\}}. \textbf{200}, \texttt{entryId: 1} и \texttt{2}. \\
+Подрядчик \texttt{POST} \path{/work-journal/projects/2/works/WORK/evidence}
+  & По три запроса с \texttt{kind} \texttt{PHOTO}, \texttt{ACT}, \texttt{TEST\_REPORT},
+    именем файла, \texttt{mediaType: text/plain} и \texttt{base64: YQ==}.
+    \textbf{200}, ID \texttt{[2,3,4]} и \texttt{[5,6,7]} соответственно. \\
+Подрядчик \texttt{POST} \path{/projects/2/works/WORK/submit}
+  & \texttt{\{"evidenceIds":[2,3,4]\}} для \texttt{CHANGE-2} и
+    \texttt{\{"evidenceIds":[5,6,7]\}} для \texttt{TYPE-1}.
+    \textbf{200}, \texttt{submissionId: 1} и \texttt{3}. \\
+Эксперт \texttt{POST} \path{/projects/2/works/CHANGE-2/rework}
+  & \texttt{\{"remarks":"Повторить проверку крепежа", "deadline":"2026-12-07"\}}.
+    \textbf{204}, назначена доработка. \\
+Подрядчик повторяет \path{/projects/2/works/CHANGE-2/submit}
+  & \texttt{\{"evidenceIds":[2,3,4]\}}. \textbf{200}, \texttt{submissionId: 2}. \\
+Эксперт \texttt{POST} \path{/projects/2/works/CHANGE-2/accept}
+  & \textbf{200}, \texttt{acceptedCount: 1}, \texttt{remainingCount: 1},
+    \texttt{readyToClose: false}. \\
+\bottomrule
+\end{tabularx}\par}
+
+\textbf{Swagger.} После приёмки дополнительной работы эксперт открывает
+«Принять работу» (\texttt{POST} \path{/projects/2/works/TYPE-1/accept}).
+Тело запроса пустое.
+
+\begin{Democode}
+curl -sS -w '\nHTTP %{http_code}\n' \
+  -X POST "$API/projects/2/works/TYPE-1/accept" \
+  -H "Authorization: Bearer $EXPERT"
+\end{Democode}
+\textbf{HTTP 200.} Ответ целиком.
+\begin{Democode}
+{
+  "projectId": 2, "versionNo": 2,
+  "acceptedCount": 2, "remainingCount": 0,
+  "readyToClose": true, "unlockedWorks": []
+}
+\end{Democode}
+
+Администратор вызывает \texttt{POST} \path{/projects/2/close} и получает
+\textbf{204}. Проверка \texttt{GET} \path{/monitoring/projects/2/status}
+возвращает \textbf{200} и \texttt{status: COMPLETED}.
+\endgroup
 \end{document}

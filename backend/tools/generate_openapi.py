@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the Swagger document from REST interfaces and their wire records."""
+"""Generate the Swagger document from REST resources and their wire records."""
 
 import argparse
 import copy
@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 BACKEND = Path(__file__).resolve().parents[1]
-JAVA = BACKEND / "src/main/java/ru/remkomstroy/api"
+JAVA = BACKEND / "src/main/java/ru/remkomstroy"
 OUTPUT = BACKEND / "src/main/webapp/openapi.json"
 SCHEMA_PREFIX = "#/components/schemas/"
 TAG_NAMES = {
@@ -142,6 +142,11 @@ def comma_separated(text):
         yield text[start:].strip()
 
 
+def openapi_component_name(java_type):
+    # Keep the published component names stable across Java class renames.
+    return java_type.replace("_schema.", "Http.", 1)
+
+
 def schema_of(java_type):
     simple = {
         "String": {"type": "string"},
@@ -162,16 +167,16 @@ def schema_of(java_type):
         return {"type": "object", "additionalProperties": schema_of(value)}
     if java_type == "binary":
         return {"type": "string", "format": "binary"}
-    if re.fullmatch(r"[A-Za-z]+Http\.[A-Za-z]+", java_type):
-        return {"$ref": SCHEMA_PREFIX + java_type}
+    if re.fullmatch(r"[A-Za-z]+(?:_schema|Http)\.[A-Za-z]+", java_type):
+        return {"$ref": SCHEMA_PREFIX + openapi_component_name(java_type)}
     raise ValueError(f"No OpenAPI schema for {java_type!r}")
 
 
 def dto_schemas():
     schemas = {}
-    for file in sorted((JAVA / "dto").glob("*.java")):
+    for file in sorted((JAVA / "schema").glob("*_schema.java")):
         for record, declaration in re.findall(r"public record (\w+)\(([^)]*)\)", file.read_text()):
-            name = f"{file.stem}.{record}"
+            name = openapi_component_name(f"{file.stem}.{record}")
             fields = [
                 " ".join(field.split()).rsplit(" ", 1) for field in comma_separated(declaration)
             ]
@@ -261,12 +266,14 @@ def parameters_and_body(group, method, declaration):
 
 def operations():
     endpoints = {}
-    for file in sorted((JAVA / "interfaces").glob("*Api.java")):
+    for file in sorted((JAVA / "api").glob("*Api.java")):
         group = file.stem.removesuffix("Api")
         text = file.read_text()
-        root = re.search(r'String PATH = "([^"]+)"', text)[1]
+        root = re.search(r'^@Path\("([^"]+)"\)', text, re.M)[1]
         methods = re.findall(
-            r"^((?:    @[^\n]+\n)+)    ([\w.<>, ]+) (\w+)\((.*?)\);", text, re.M | re.S
+            r"^((?:    @[^\n]+\n)+)    public ([\w.<>, ]+) (\w+)\((.*?)\) \{",
+            text,
+            re.M | re.S,
         )
         assert len(methods) == len(SUMMARIES[group]), file
         for summary, (annotations, return_type, method, declaration) in zip(SUMMARIES[group], methods):

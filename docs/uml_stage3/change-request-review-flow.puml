@@ -2,33 +2,28 @@
 title РемКомСтрой — U4 · Сообщить о скрытом дефекте / заявка и решение эксперта
 skinparam defaultFontName Arial
 skinparam shadowing false
-skinparam maxMessageSize 240
+skinparam maxMessageSize 230
 hide footbox
-actor "Подрядчик" as Contractor
-actor "Эксперт" as Expert
-participant ChangeRequestApiImpl as Api #E8F0FB
-participant ChangeRequestServiceImpl as Service #E5F3EE
-participant RepairRepository as Repair #FFF4DC
-participant "ChangeRequest\nRepository" as Changes #FFF4DC
 
-Contractor -> Api : Описать дефект и приложить материалы\nreportDefect(projectId, workCode, defect, evidenceIds)
-Api -> Service : reportDefect(actor, projectId, workCode, defect, evidenceIds)
-group Транзакция создания
-  Service -> Repair : lockProject(projectId)
-  Service -> Repair : findCurrentWork(projectId, workCode)
-  Service -> Changes : insert(request)
-  Service -> Changes : attachEvidence(requestId, evidenceIds)
-end
-Expert -> Api : Вынести решение по запросу\nreview(requestId, decision, explanation)
-Api -> Service : review(actor, requestId, decision, explanation)
-group Фиксация решения
-  Service -> Changes : lockRequest(requestId)
-  alt Нужны уточнения
-    Service -> Changes : saveExpertDecision(requestId, expertId, NEEDS_CLARIFICATION, explanation)
-  else Дефект подтверждён
-    Service -> Changes : saveExpertDecision(requestId, expertId, APPROVED, explanation)
-  else Запрос отклонён
-    Service -> Changes : saveExpertDecision(requestId, expertId, REJECTED, explanation)
-  end
+actor Подрядчик as Contractor
+actor "Технический эксперт" as Expert
+participant ChangeRequestApi as Api #E8F0FB
+participant ChangeRequestService as Service #E5F3EE
+participant RepairRepository as Repairs #FFF4DC
+participant ChangeRequestRepository as Changes #FFF4DC
+
+Contractor -> Api : Сообщить о скрытом дефекте
+Api -> Service : reportDefect(login, проект, код, дефект)
+Service -> Repairs : lockProject(проект, WRITE)
+Service -> Repairs : findCurrentWork(проект, версия, код)
+Service -> Changes : insert(работа, элемент, автор, дефект)
+Service -> Changes : attach(запрос, работа, фото)
+Expert -> Api : Вынести решение с пояснением
+Api -> Service : review(login, запрос, решение)
+Service -> Changes : review(запрос, эксперт, решение, пояснение)
+opt Запрос возвращён на уточнение
+  Contractor -> Api : Уточнить описание или объём
+  Api -> Service : resubmit(login, запрос, уточнение)
+  Service -> Changes : resubmit(запрос, описание, объём, блокировка)
 end
 @enduml

@@ -2,45 +2,34 @@
 title РемКомСтрой — U3 · Принять этап ремонта / решение эксперта
 skinparam defaultFontName Arial
 skinparam shadowing false
-skinparam maxMessageSize 220
+skinparam maxMessageSize 230
 hide footbox
-actor "Эксперт" as Expert
-participant AcceptanceApiImpl as Api #E8F0FB
-participant AcceptanceServiceImpl as Service #E5F3EE
-participant "Repair\nRepository" as Repair #FFF4DC
-participant "Acceptance\nPolicy" as Policy #E5F3EE
-participant "PostgresStage2\nAdapter" as Adapter #FFF4DC
-participant EntityManager as JPA #F2ECFA
+
+actor "Технический эксперт" as Expert
+participant AcceptanceApi as Api #E8F0FB
+participant AcceptanceService as Service #E5F3EE
+participant RepairRepository as Repairs #FFF4DC
+participant PlanRepository as Plans #FFF4DC
+participant Stage2Repository as Adapter #FFF4DC
 database PostgreSQL as DB
-participant "WorkSchedule\nRepository" as Schedule #FFF4DC
 
-alt Вернуть на доработку
-  Expert -> Api : Вернуть работу на доработку\nreturnForRework(projectId, workCode, remarks, deadline)
-  Api -> Service : returnForRework(Rework)
-else Принять результат
-  Expert -> Api : Принять работу\nacceptWork(projectId, workCode)
-  Api -> Service : acceptWork(Accept)
-end
-
-group Транзакция приёмки
-  Service -> Repair : lockProject(projectId)
-  Service -> Repair : findCurrentWork(projectId, workCode)
-  Service -> Repair : loadGraph(projectId, version)
-  Service -> Policy : checkExpertReview(work, graph)
-  alt Доработка
-    Service -> Adapter : registerRework(ReworkDecision)
-    Adapter -> JPA : createNativeQuery(call)\nsetParameter(…).executeUpdate()
-    JPA -> DB : CALL register_acceptance(?, ?, 'REWORK', ?, ?)
-    Service -> Schedule : clearWorkFinish(workId)
-  else Приёмка
-    Service -> Adapter : acceptWork(AcceptanceTarget)
-    Adapter -> JPA : createNativeQuery(sql)\nsetParameter(…).getSingleResult()
-    JPA -> DB : SELECT … FROM accept_work_and_check_project(?, ?)
-    DB --> JPA : счётчики и ID разблокированных работ
-    JPA --> Adapter : Object[]
-    Adapter --> Service : AcceptanceRow
-    Service --> Api : AcceptanceSummary
-    Api --> Expert : AcceptanceResponse (JSON)
-  end
+Expert -> Api : Принять этап или вернуть на доработку
+Api -> Service : acceptWork(Accept) / returnForRework(Rework)
+Service -> Repairs : lockProject(проект, WRITE)
+Service -> Repairs : findCurrentWork(проект, версия, код)
+Service -> Plans : blockedWorks(проект, версия)
+Service -> Plans : predecessorsAccepted(работа)
+alt Доработка
+  Service -> Adapter : registerRework(ReworkDecision)
+  Adapter -> DB : register_acceptance(работа, эксперт, REWORK, замечание, срок)
+  Service -> Plans : reopen(работа)
+  Api --> Expert : Замечания сохранены
+else Приёмка
+  Service -> Adapter : acceptWork(AcceptanceTarget)
+  Adapter -> DB : accept_work_and_check_project(работа, эксперт)
+  Adapter --> Service : AcceptanceRow
+  Service -> Plans : blockedWorks(проект, версия)
+  Service --> Api : AcceptanceSummary
+  Api --> Expert : Результат и доступные преемники
 end
 @enduml

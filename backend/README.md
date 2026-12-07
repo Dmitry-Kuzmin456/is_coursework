@@ -4,15 +4,13 @@
 
 ## Запуск
 
-Из корня репозитория. Нужны JDK 21 или новее, Maven и Docker Compose.
+Из корня репозитория. Нужны Docker с Compose и `curl`. Java и Maven запускаются в контейнере.
 
 ```sh
-mvn -f backend/pom.xml package
-docker compose -f backend/demo/compose.yaml up -d
-docker compose -f backend/demo/compose.yaml logs -f app
+bash backend/demo/start.sh
 ```
 
-После запуска WildFly выйдите из просмотра логов через Ctrl+C. REST API доступен на `127.0.0.1:18080`. Локальные учётные записи `admin@example.test`, `expert@example.test` и `contractor@example.test` создаются с тестовым паролем `Local-demo-only-42`. Локальный Compose разрешает Basic для коротких примеров. Обычный вход выдаёт Bearer-токен:
+Скрипт собирает WAR, поднимает PostgreSQL и WildFly и выводит ссылку на Swagger UI. Для показа используйте [сценарий демонстрации](demo/swagger-demo.md). REST API доступен на `127.0.0.1:18080`. Локальные учётные записи `admin@example.test`, `expert@example.test` и `contractor@example.test` создаются с тестовым паролем `Local-demo-only-42`. Локальный Compose разрешает Basic для коротких примеров. Обычный вход выдаёт Bearer-токен:
 
 ```sh
 curl -fsS http://127.0.0.1:18080/remkomstroy/api/auth/sign-in \
@@ -43,11 +41,11 @@ curl -fsS -u "$contractor" "$api/ready-works"
 
 ### Как проходит второй запрос
 
-1. [AcceptanceApiImpl](src/main/java/ru/remkomstroy/api/impl/AcceptanceApiImpl.java) получает из URL проект `1` и код `REINFORCE`. Логин берётся из контекста WildFly.
-2. [AcceptanceServiceImpl](src/main/java/ru/remkomstroy/service/impl/AcceptanceServiceImpl.java) открывает транзакцию. [AccessService](src/main/java/ru/remkomstroy/service/interfaces/AccessService.java) проверяет роль `EXPERT` через репозиторий.
-3. [RepairRepositoryImpl](src/main/java/ru/remkomstroy/repository/impl/RepairRepositoryImpl.java) блокирует проект через JPA и ищет работу в текущей версии. Сервис проверяет статус `ON_ACCEPTANCE`.
-4. [Stage2RepositoryImpl](src/main/java/ru/remkomstroy/repository/impl/Stage2RepositoryImpl.java) вызывает `accept_work_and_check_project` через `EntityManager.createNativeQuery`. Внутри PostgreSQL процедура `register_acceptance` обновляет статус и записывает результат. Функция собирает ID доступных преемников.
-5. Java возвращает [AcceptanceSummary](src/main/java/ru/remkomstroy/service/model/AcceptanceSummary.java) в JSON. При следующем запросе подрядчика функция `ready_repair_works` уже включает `WINDOW`.
+1. [AcceptanceApi](src/main/java/ru/remkomstroy/api/AcceptanceApi.java) получает из URL проект `1` и код `REINFORCE`. Логин берётся из контекста WildFly.
+2. [AcceptanceService](src/main/java/ru/remkomstroy/service/acceptance/AcceptanceService.java) открывает транзакцию. [AccessService](src/main/java/ru/remkomstroy/service/auth/AccessService.java) проверяет роль `EXPERT` через репозиторий.
+3. [RepairRepository](src/main/java/ru/remkomstroy/repo/RepairRepository.java) блокирует проект через JPA и ищет работу в текущей версии. Сервис проверяет статус `ON_ACCEPTANCE`.
+4. [Stage2Repository](src/main/java/ru/remkomstroy/repo/Stage2Repository.java) вызывает `accept_work_and_check_project` через `EntityManager.createNativeQuery`. Внутри PostgreSQL процедура `register_acceptance` обновляет статус и записывает результат. Функция собирает ID доступных преемников.
+5. [AcceptanceService.AcceptanceSummary](src/main/java/ru/remkomstroy/service/acceptance/AcceptanceService.java) преобразуется в HTTP-ответ `Acceptance_schema.AcceptanceResponse`. При следующем запросе подрядчика функция `ready_repair_works` уже включает `WINDOW`.
 
 ### Ветка доработки
 
@@ -104,18 +102,28 @@ ON CONFLICT DO NOTHING;
 
 [OpenAPI JSON](src/main/webapp/openapi.json) можно импортировать в Swagger. На запущенном стенде он доступен по адресу [локальной схемы](http://127.0.0.1:18080/remkomstroy/openapi.json). После изменения HTTP-типов или маршрутов запустите `python3 backend/tools/generate_openapi.py`. Ключ `--check` проверяет синхронизацию без записи файла.
 
-## Данные между слоями
+## Структура бэкенда
 
-Интерфейсы в `api.interfaces`, `service.interfaces` и `repository.interfaces` задают операции. Формат передачи данных задают типы запроса, команды или результата.
+| Пакет | Назначение | Пример |
+|---|---|---|
+| `api` | REST-ручки, авторизация HTTP-запросов и преобразование ответов | `RepairApi` |
+| `schema` | Форматы HTTP-запросов и ответов, включая загрузку файлов | `WorkJournal_schema.UploadRequest` |
+| `model` | Модель плана и сущности JPA | `Plan`, `RepairProjectEntity` |
+| `repo` | Чтение и запись данных через JPA, вызовы PL/pgSQL | `RepairRepository`, `Stage2Repository` |
+| `service` | Правила и транзакции бизнес-процессов | `RepairService` |
+
+Внутри `service` пакет `plan` отвечает за заявки, планирование и изменения плана. `tender`, `acceptance`, `journal` и `monitoring` ведут тендеры, приёмку, журнал и контроль сроков. `auth` отвечает за вход и права, `catalog` — за справочники, `audit` — за журнал действий, `validation` — за общие проверки входных значений.
+
+## Данные между слоями
 
 | Граница | Тип данных | Пример |
 |---|---|---|
-| HTTP → REST | DTO в `api.dto` | `AcceptanceHttp.ReworkRequest` принимает `remarks` и `deadline` из JSON. |
+| HTTP → REST | DTO в `schema` | `Acceptance_schema.ReworkRequest` принимает `remarks` и `deadline` из JSON. |
 | REST → сервис | Команда приложения | `AcceptanceCommand.Rework` добавляет логин из сессии, ID проекта и код работы из URL. |
-| Сервис → репозиторий | Входные данные репозитория | `AcceptanceRepository.ReworkDecision` получает числовые ID работы и эксперта, замечание и дату. Репозиторий связывает значения с параметрами PL/pgSQL. |
+| Сервис → репозиторий | Входные данные репозитория | `Stage2Repository.ReworkDecision` получает числовые ID работы и эксперта, замечание и дату. Репозиторий связывает значения с параметрами PL/pgSQL. |
 | Репозиторий → сервис → HTTP | Строка результата → результат сервиса → DTO ответа | `AcceptanceRow` содержит ID разблокированных работ из функции. Сервис учитывает блокирующие запросы и формирует `AcceptanceSummary`. `HttpMapper` создаёт `AcceptanceResponse` для JSON. |
 
-Для вложений `WorkJournalHttp.UploadRequest.base64` содержит строку. Маппер декодирует её в `byte[]` для команды сервиса, а репозиторий передаёт байты в PostgreSQL.
+Для вложений `WorkJournal_schema.UploadRequest.base64` содержит строку. Маппер декодирует её в `byte[]` для команды сервиса, а репозиторий передаёт байты в PostgreSQL.
 
 ## Сквозная проверка
 

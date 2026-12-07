@@ -2,46 +2,41 @@
 title РемКомСтрой — U1 · Провести ремонт / согласование плана
 skinparam defaultFontName Arial
 skinparam shadowing false
-skinparam maxMessageSize 240
+skinparam maxMessageSize 230
 hide footbox
-actor "Администратор" as Admin
-actor "Эксперт" as Expert
-participant RepairApiImpl as Api #E8F0FB
-participant RepairServiceImpl as Service #E5F3EE
-participant WorkScopeBuilder as Builder #E5F3EE
-participant "WorkTypeRule\nRepository" as Rules #FFF4DC
-participant "Repair\nRepository" as Repair #FFF4DC
-participant "PlanApproval\nRepository" as Approval #FFF4DC
-participant DependencyPlanner as Planner #E5F3EE
 
-Admin -> Api : Зарегистрировать заявку\ncreateRequest(request)
-Api -> Service : createRequest(actor, request)
-group Транзакция
-  Service -> Builder : expandScope(request)
-  loop Для каждого вида работы
-    Builder -> Rules : rulesFor(workTypeId)
-  end
-  break В графе обнаружен цикл
-    Builder --> Api : Ошибка построения графа
-    Api --> Admin : План отклонён
-  end
-  Builder --> Service : PlanVersionDraft
-  Service -> Repair : insertProject(project)
-  Service -> Repair : insertGraph(projectId, draft)
+actor Администратор as Admin
+actor "Технический эксперт" as Expert
+participant RepairApi as Api #E8F0FB
+participant RepairService as Service #E5F3EE
+participant WorkScopeBuilder as Builder #E5F3EE
+participant DependencyPlanner as Planner #E5F3EE
+participant PlanRepository as Plans #FFF4DC
+participant RepairRepository as Repairs #FFF4DC
+
+Admin -> Api : Оформить заявку
+Api -> Service : createRequest(login, request)
+Service -> Builder : expand(вид, элемент, объём, срок)
+Builder -> Plans : rules()
+Builder --> Service : черновой граф
+Service -> Planner : schedule(граф, дата, ограничения)
+alt Порядок работ допустим
+  Service -> Plans : createProject(заявка)
+  Service -> Plans : insertWork(проект, версия, работа)
+  Service -> Plans : addDependency(предшественник, преемник)
+else В графе цикл
+  Api --> Admin : Заявка отклонена
 end
-Expert -> Api : Подтвердить состав работ\nconfirmScope(projectId)
-Api -> Service : confirmScope(actor, projectId)
-group Подтверждение текущего плана
-  Service -> Repair : lockProject(projectId)
-  Service -> Approval : confirmScope(projectId, version, expertId)
-end
-Admin -> Api : Утвердить план\napprovePlan(projectId)
-Api -> Service : approvePlan(actor, projectId)
-group Утверждение текущего плана
-  Service -> Repair : lockProject(projectId)
-  Service -> Repair : loadGraph(projectId, version)
-  Service -> Planner : calculateSchedule(graph, estimates)
-  Service -> Approval : approve(projectId, version, administratorId)
-  Service -> Repair : updateProjectStatus(projectId, DRAFT, IN_PROGRESS)
-end
+Expert -> Api : Подтвердить состав
+Api -> Service : confirmScope(login, проект)
+Service -> Repairs : lockProject(проект, WRITE)
+Service -> Plans : confirm(проект, версия, эксперт)
+Admin -> Api : Утвердить план
+Api -> Service : approvePlan(login, проект)
+Service -> Repairs : lockProject(проект, WRITE)
+Service -> Plans : loadGraph(проект, версия)
+Service -> Planner : schedule(граф, дата, ограничения)
+Service -> Plans : approve(проект, версия, администратор)
+Service -> Plans : saveSchedule(расписание)
+Service -> Plans : projectStatus(проект, DRAFT, IN_PROGRESS)
 @enduml

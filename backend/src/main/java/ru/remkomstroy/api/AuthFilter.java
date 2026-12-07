@@ -13,7 +13,7 @@ import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.SecurityContext;
 import jakarta.ws.rs.ext.Provider;
 
-import ru.remkomstroy.service.interfaces.AuthService;
+import ru.remkomstroy.service.auth.AuthService;
 
 import java.nio.charset.StandardCharsets;
 import java.security.Principal;

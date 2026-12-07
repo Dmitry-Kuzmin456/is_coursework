@@ -2,8 +2,8 @@
 <persistence xmlns="https://jakarta.ee/xml/ns/persistence" version="3.1">
     <persistence-unit name="remkomstroy" transaction-type="JTA">
         <jta-data-source>java:/jdbc/RemKomStroy</jta-data-source>
-        <class>ru.remkomstroy.repository.entity.RepairProjectEntity</class>
-        <class>ru.remkomstroy.repository.entity.RepairWorkEntity</class>
+        <class>ru.remkomstroy.model.RepairProjectEntity</class>
+        <class>ru.remkomstroy.model.RepairWorkEntity</class>
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
         <properties>
             <property name="jakarta.persistence.schema-generation.database.action" value="none"/>

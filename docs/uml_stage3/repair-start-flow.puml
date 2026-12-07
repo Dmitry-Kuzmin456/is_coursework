@@ -2,38 +2,30 @@
 title РемКомСтрой — U1 · Провести ремонт / начало работы
 skinparam defaultFontName Arial
 skinparam shadowing false
-skinparam maxMessageSize 240
+skinparam maxMessageSize 230
 hide footbox
-actor "Подрядчик" as User
-participant RepairApiImpl as Api #E8F0FB
-participant RepairServiceImpl as Service #E5F3EE
-participant RepairRepositoryImpl as Repair #FFF4DC
-participant Stage2RepositoryImpl as Adapter #FFF4DC
-participant EntityManager as JPA #F2ECFA
-database PostgreSQL as DB
-participant "ChangeRequest\nRepository" as Changes #FFF4DC
-participant "WorkSchedule\nRepository" as Schedule #FFF4DC
 
-User -> Api : Начать доступный этап\nstartWork(projectId, workCode)
-Api -> Service : startWork(actor, projectId, workCode)
-group Транзакция
-  Service -> Repair : lockProject(projectId)
-  Service -> Repair : findCurrentWork(projectId, workCode)
-  Service -> Repair : findReadyWorks(contractorId, projectId)
-  Repair -> Adapter : readyWorks(contractorId, projectId)
-  Adapter -> JPA : createNativeQuery(sql)\nsetParameter(…).getResultList()
-  JPA -> DB : SELECT … FROM ready_repair_works(?, ?)
-  DB --> JPA : строки доступных работ
-  JPA --> Adapter : List<Object[]>
-  Adapter --> Repair : List<RepairWork>
-  Repair --> Service : List<RepairWork>
-  Service -> Changes : findBlockingRequests(projectId)
-  alt Работа текущей версии доступна и не приостановлена
-    Service -> Repair : updateWorkStatus(workId, ASSIGNED, IN_PROGRESS)
-    Service -> Schedule : recordWorkStart(workId, startedAt)
-    Api --> User : Работа начата
-  else Работа недоступна
-    Api --> User : Отказ в начале работы
-  end
+actor Подрядчик as Contractor
+participant RepairApi as Api #E8F0FB
+participant RepairService as Service #E5F3EE
+participant RepairRepository as Repairs #FFF4DC
+participant PlanRepository as Plans #FFF4DC
+participant Stage2Repository as Adapter #FFF4DC
+database PostgreSQL as DB
+
+Contractor -> Api : Начать этап
+Api -> Service : startWork(login, проект, код)
+Service -> Repairs : lockProject(проект, WRITE)
+Service -> Plans : blockedWorks(проект, версия)
+Service -> Repairs : findReadyWorks(подрядчик, проект, версия)
+Repairs -> Adapter : readyWorks(подрядчик, проект)
+Adapter -> DB : ready_repair_works(подрядчик, проект) через JPA
+Repairs --> Service : назначенные работы актуальной версии
+alt Этап доступен
+  Service -> Plans : workStatus(работа, ASSIGNED, IN_PROGRESS)
+  Service -> Plans : start(работа)
+  Api --> Contractor : Работа начата
+else Зависимости или блокировка мешают старту
+  Api --> Contractor : Работа пока недоступна
 end
 @enduml

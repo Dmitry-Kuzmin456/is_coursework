@@ -1,5 +1,6 @@
 @startuml
-title РемКомСтрой — слой бизнес-логики
+!pragma layout elk
+title РемКомСтрой — пакеты слоя бизнес-логики
 skinparam linetype ortho
 skinparam defaultFontName Arial
 skinparam shadowing false
@@ -10,70 +11,58 @@ skinparam ArrowColor #42546D
 hide circle
 hide empty members
 
-package "Основные сценарии" as CoreServices {
-  interface RepairService #E5F3EE {
-    +createRequest()
-    +approvePlan()
-    +startWork()
-  }
-  class RepairServiceImpl #F6F8FC
-  RepairServiceImpl ..|> RepairService
-  interface TenderService #E5F3EE {
-    +submitBid()
-    +rankBids()
-    +selectWinner()
-  }
-  class TenderServiceImpl #F6F8FC
-  TenderServiceImpl ..|> TenderService
-  interface ChangeRequestService #E5F3EE {
-    +reportDefect()
-    +review()
-    +publishChange()
-  }
-  class ChangeRequestServiceImpl #F6F8FC
-  ChangeRequestServiceImpl ..|> ChangeRequestService
-  interface AcceptanceService #E5F3EE {
-    +submitForAcceptance()
-    +acceptWork()
-    +closeProject()
-  }
-  class AcceptanceServiceImpl #F6F8FC
-  AcceptanceServiceImpl ..|> AcceptanceService
+package plan {
+  class RepairService #E5F3EE
+  class ChangeRequestService #E5F3EE
+  class DependencyPlanner #F6F8FC
+  class PlanVersionFactory #F6F8FC
+  RepairService -down-> DependencyPlanner
+  ChangeRequestService -down-> PlanVersionFactory
 }
 
-package "Доступ и сопровождение" as SupportServices {
-  interface AuthService #E5F3EE {
-    +signIn()
-    +resetPassword()
-  }
-  class AuthServiceImpl #F6F8FC
-  AuthServiceImpl ..|> AuthService
-  interface AccessService #E5F3EE {
-    +requireActor()
-    +requireWorkOwner()
-  }
-  class AccessServiceImpl #F6F8FC
-  AccessServiceImpl ..|> AccessService
-  interface CatalogService #E5F3EE {
-    +createFacility()
-    +saveRule()
-  }
-  class CatalogServiceImpl #F6F8FC
-  CatalogServiceImpl ..|> CatalogService
-  interface WorkJournalService #E5F3EE {
-    +append()
-    +upload()
-  }
-  class WorkJournalServiceImpl #F6F8FC
-  WorkJournalServiceImpl ..|> WorkJournalService
-  interface MonitoringService #E5F3EE {
-    +scanDelays()
-    +completion()
-  }
-  class MonitoringServiceImpl #F6F8FC
-  MonitoringServiceImpl ..|> MonitoringService
+package tender {
+  class TenderService #E5F3EE
+  class BidRanking #F6F8FC
+  TenderService -down-> BidRanking
 }
 
-RepairService -[hidden]down-> AuthServiceImpl
-AcceptanceService -[hidden]down-> MonitoringServiceImpl
+package acceptance {
+  class AcceptanceService #E5F3EE
+  class AcceptancePolicy #F6F8FC
+  AcceptanceService -down-> AcceptancePolicy
+}
+
+package auth {
+  class AuthService #E5F3EE
+  class AccessService #E5F3EE
+}
+
+package catalog {
+  class CatalogService #E5F3EE
+}
+
+package journal {
+  class WorkJournalService #E5F3EE
+}
+
+package monitoring {
+  class MonitoringService #E5F3EE
+  class DelayMonitor #F6F8FC
+  DelayMonitor -down-> MonitoringService
+}
+
+package audit {
+  class WorkflowAuditInterceptor #F6F8FC
+}
+
+package validation {
+  class Inputs #F6F8FC
+}
+
+RepairService -[hidden]down-> AuthService
+TenderService -[hidden]down-> CatalogService
+AcceptanceService -[hidden]down-> WorkJournalService
+AuthService -[hidden]down-> DelayMonitor
+CatalogService -[hidden]down-> WorkflowAuditInterceptor
+WorkJournalService -[hidden]down-> Inputs
 @enduml

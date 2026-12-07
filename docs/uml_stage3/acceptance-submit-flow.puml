@@ -2,32 +2,32 @@
 title РемКомСтрой — U3 · Принять этап ремонта / передача результата
 skinparam defaultFontName Arial
 skinparam shadowing false
-skinparam maxMessageSize 240
+skinparam maxMessageSize 230
 hide footbox
-actor "Подрядчик" as User
-participant AcceptanceApiImpl as Api #E8F0FB
-participant AcceptanceServiceImpl as Service #E5F3EE
-participant RepairRepository as Repair #FFF4DC
-participant "Submission\nRepository" as Submission #FFF4DC
-participant "WorkJournal\nRepository" as Journal #FFF4DC
-participant AcceptancePolicy as Policy #E5F3EE
-participant "WorkSchedule\nRepository" as Schedule #FFF4DC
 
-User -> Api : Передать результат и материалы\nsubmitForAcceptance(projectId, workCode, evidenceIds)
+actor Подрядчик as Contractor
+participant AcceptanceApi as Api #E8F0FB
+participant AcceptanceService as Service #E5F3EE
+participant RepairRepository as Repairs #FFF4DC
+participant PlanRepository as Plans #FFF4DC
+participant WorkJournalRepository as Journal #FFF4DC
+participant AcceptancePolicy as Policy #E5F3EE
+
+Contractor -> Api : Передать результат с материалами
 Api -> Service : submitForAcceptance(Submit)
-group Транзакция
-  Service -> Repair : lockProject(projectId)
-  Service -> Repair : findCurrentWork(projectId, workCode)
-  Service -> Repair : loadGraph(projectId, version)
-  Service -> Submission : loadEvidence(workId, evidenceIds)
-  Service -> Journal : findEntries(workId)
-  Service -> Policy : checkSubmission(work, graph, entries, evidence)
-  alt Работа и материалы прошли проверку
-    Service -> Submission : saveSubmission(workId, actorId, evidenceIds)
-    Service -> Repair : updateWorkStatus(workId, work.status, ON_ACCEPTANCE)
-    Service -> Schedule : recordWorkFinish(workId, finishedAt)
-  else Работа недоступна к передаче или комплект неполон
-    Api --> User : Передача отклонена
-  end
+Service -> Repairs : lockProject(проект, WRITE)
+Service -> Repairs : findCurrentWork(проект, версия, код)
+Service -> Plans : blockedWorks(проект, версия)
+Service -> Plans : predecessorsAccepted(работа)
+Service -> Journal : entries(проект, код, версия)
+Service -> Journal : evidence(работа)
+Service -> Policy : checkSubmission(объём, журнал, файлы, выбор)
+alt Условия передачи выполнены
+  Service -> Journal : submit(работа, подрядчик, материалы)
+  Service -> Plans : workStatus(работа, предыдущий статус, ON_ACCEPTANCE)
+  Service -> Plans : finish(работа)
+  Api --> Contractor : Результат передан
+else Проверка не пройдена
+  Api --> Contractor : Передача отклонена с указанием причины
 end
 @enduml

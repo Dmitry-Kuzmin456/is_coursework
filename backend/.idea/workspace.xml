@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="4841eb5c-5c0a-44e8-ad5f-175973b5710c" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/.idea/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/compiler.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/encodings.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/jarRepositories.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/vcs.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/demo/check.py" beforeDir="false" afterPath="$PROJECT_DIR$/demo/check.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/AuthFilter.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/AuthFilter.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/WorkflowExceptionMapper.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/WorkflowExceptionMapper.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/dto/AcceptanceHttp.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/dto/AuthHttp.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/dto/BidHttp.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/dto/CatalogHttp.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/dto/ChangeRequestHttp.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/dto/MonitoringHttp.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/dto/PlanHttp.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/dto/RepairHttp.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/dto/TenderHttp.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/dto/WorkJournalHttp.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/impl/AcceptanceApiImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/impl/AuthApiImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/impl/CatalogApiImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/impl/ChangeRequestApiImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/impl/MonitoringApiImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/impl/RepairApiImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/impl/TenderApiImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/impl/WorkJournalApiImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/interfaces/AcceptanceApi.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/interfaces/AuthApi.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/interfaces/CatalogApi.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/interfaces/ChangeRequestApi.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/interfaces/MonitoringApi.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/interfaces/RepairApi.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/interfaces/TenderApi.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/interfaces/WorkJournalApi.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/api/mapper/HttpMapper.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/integration/impl/ResetLinkSenderImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/integration/interfaces/ResetLinkSender.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/entity/RepairProjectEntity.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/entity/RepairWorkEntity.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/impl/AccessRepositoryImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/impl/AuditRepositoryImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/impl/CatalogRepositoryImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/impl/ChangeRequestRepositoryImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/impl/CredentialRepositoryImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/impl/MonitoringRepositoryImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/impl/PlanRepositoryImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/impl/RepairRepositoryImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/impl/SqlQueries.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/impl/Stage2RepositoryImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/impl/TenderRepositoryImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/impl/WorkJournalRepositoryImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/impl/WorkflowAuditInterceptor.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/interfaces/AcceptanceRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/interfaces/AccessRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/interfaces/AuditRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/interfaces/CatalogRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/interfaces/ChangeRequestRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/interfaces/CredentialRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/interfaces/MonitoringRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/interfaces/PlanRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/interfaces/RepairRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/interfaces/Stage2Repository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/interfaces/TenderRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/repository/interfaces/WorkJournalRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/impl/AcceptanceServiceImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/impl/AccessServiceImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/impl/AuthServiceImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/impl/CatalogServiceImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/impl/ChangeRequestServiceImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/impl/MonitoringServiceImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/impl/RepairServiceImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/impl/TenderServiceImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/impl/WorkJournalServiceImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/interfaces/AcceptanceService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/interfaces/AccessService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/interfaces/AuthService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/interfaces/CatalogService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/interfaces/ChangeRequestService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/interfaces/MonitoringService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/interfaces/RepairService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/interfaces/TenderService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/interfaces/WorkJournalService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/model/AcceptanceCommand.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/model/AcceptanceSummary.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/model/ChangeRequestView.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/model/Plan.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/model/ReadyWork.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/model/TenderInvitation.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/support/AcceptancePolicy.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/support/BidCriterion.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/support/BidRanking.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/support/DelayMonitor.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/support/DependencyPlanner.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/support/Inputs.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/support/JournalDataMapper.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/support/PasswordHasher.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/support/PlanDataMapper.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/support/PlanVersionFactory.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/support/RankingDataMapper.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/support/WorkScopeBuilder.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/support/WorkflowAudit.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ru/remkomstroy/service/support/WorkflowException.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/META-INF/persistence.xml" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/META-INF/persistence.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tools/generate_openapi.py" beforeDir="false" afterPath="$PROJECT_DIR$/tools/generate_openapi.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/report-stage3/analysis.html" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/report-stage3/analysis.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/report-stage3/report.pdf" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/report-stage3/report.pdf" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/report-stage3/report.tex" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/report-stage3/report.tex" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/acceptance-flow.puml" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/acceptance-flow.puml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/acceptance-flow.svg" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/acceptance-flow.svg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/acceptance-submit-flow.puml" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/acceptance-submit-flow.puml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/acceptance-submit-flow.svg" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/acceptance-submit-flow.svg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/acceptance.puml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/acceptance.svg" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/access.puml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/access.svg" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/api-layer.puml" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/api-layer.puml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/api-layer.svg" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/api-layer.svg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/catalog-history.puml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/catalog-history.svg" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/change-request-flow.puml" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/change-request-flow.puml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/change-request-flow.svg" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/change-request-flow.svg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/change-request-review-flow.puml" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/change-request-review-flow.puml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/change-request-review-flow.svg" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/change-request-review-flow.svg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/change-request.puml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/change-request.svg" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/overview.puml" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/overview.puml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/overview.svg" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/overview.svg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/project-close-flow.puml" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/project-close-flow.puml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/project-close-flow.svg" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/project-close-flow.svg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/ranking-pattern.puml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/ranking-pattern.svg" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/repair-flow.puml" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/repair-flow.puml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/repair-flow.svg" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/repair-flow.svg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/repair-start-flow.puml" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/repair-start-flow.puml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/repair-start-flow.svg" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/repair-start-flow.svg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/repair.puml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/repair.svg" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/service-layer.puml" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/service-layer.puml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/service-layer.svg" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/service-layer.svg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/storage-layer.puml" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/storage-layer.puml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/storage-layer.svg" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/storage-layer.svg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/storage-pattern.puml" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/storage-pattern.puml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/storage-pattern.svg" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/storage-pattern.svg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/tender-award-flow.puml" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/tender-award-flow.puml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/tender-award-flow.svg" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/tender-award-flow.svg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/tender-flow.puml" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/tender-flow.puml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/tender-flow.svg" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/uml_stage3/tender-flow.svg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/tender.puml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/tender.svg" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/work-monitoring.puml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/uml_stage3/work-monitoring.svg" beforeDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$/.." />
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 3
+}</component>
+  <component name="ProjectId" id="3N8aKSlx5ktKgQ9sH4LlO3FarhP" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;/Users/gopraider/papka/is_coursework/backend&quot;
+  }
+}</component>
+  <component name="RunManager">
+    <configuration default="true" type="JetRunConfigurationType">
+      <module name="backend" />
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+    <configuration default="true" type="KotlinStandaloneScriptRunConfigurationType">
+      <module name="backend" />
+      <option name="filePath" />
+      <method v="2" />
+    </configuration>
+  </component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-jdk-30f59d01ecdd-cffe25b9f5b3-intellij.indexing.shared.core-IU-253.28294.334" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="4841eb5c-5c0a-44e8-ad5f-175973b5710c" name="Changes" comment="" />
+      <created>1796631083729</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1796631083729</updated>
+    </task>
+    <servers />
+  </component>
+</project>
