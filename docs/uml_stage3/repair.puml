@@ -1,0 +1,109 @@
+@startuml
+title РемКомСтрой — провести ремонт
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam ArrowColor #42546D
+hide empty members
+
+class RepairApiImpl #E8F0FB {
+  +createRequest(request): RepairProject
+  +confirmScope(projectId)
+  +approvePlan(projectId)
+  +startWork(projectId, workCode)
+}
+class RepairServiceImpl #E5F3EE {
+  +createRequest(actor, request): RepairProject
+  +previewPlan(actor, projectId, estimates): RepairPlan
+  +confirmScope(actor, projectId)
+  +approvePlan(actor, projectId)
+  +listReadyWorks(actor, projectId): List<RepairWork>
+  +startWork(actor, projectId, workCode)
+}
+class DependencyPlanner #E5F3EE {
+  +calculateSchedule(graph, estimates): RepairPlan
+}
+interface RepairRepository #FFF4DC {
+  +insertProject(project): RepairProject
+  +lockProject(projectId): RepairProject
+  +loadGraph(projectId, version): WorkGraph
+  +findCurrentWork(projectId, workCode): RepairWork
+  +insertGraph(projectId, draft: PlanVersionDraft): WorkIdMap
+  +findReadyWorks(contractorId, projectId): List<RepairWork>
+  +updateWorkStatus(workId, expected, target)
+  +updateProjectStatus(projectId, expected, target)
+}
+class PlanVersionDraft #F6F8FC
+class WorkScopeBuilder #E5F3EE {
+  +expandScope(request): PlanVersionDraft
+}
+interface WorkTypeRuleRepository #FFF4DC {
+  +rulesFor(workTypeId): List<WorkTypeRule>
+  +saveRule(rule)
+}
+interface PlanApprovalRepository #FFF4DC {
+  +confirmScope(projectId, version, expertId)
+  +approve(projectId, version, administratorId)
+}
+class WorkTypeRule #F6F8FC {
+  +triggerTypeId: long
+  +requiredTypeId: long
+  +position: RulePosition
+}
+interface ChangeRequestRepository #FFF4DC {
+  +findBlockingRequests(projectId): List<ChangeRequest>
+}
+interface WorkScheduleRepository #FFF4DC {
+  +saveSchedule(workId, schedule)
+  +recordWorkStart(workId, startedAt)
+}
+class RepairPlan <<DTO>> #F6F1FB {
+  +scheduledWorks: List<ScheduledWork>
+  +criticalPath: List<String>
+}
+class WorkGraph #F6F8FC {
+  +hasAcceptedPredecessors(workCode): boolean
+}
+class RepairProject #F6F8FC {
+  +id: long
+  +currentVersion: int
+  +requestedFinishOn: LocalDate
+  +status: ProjectStatus
+}
+class RepairWork #F6F8FC {
+  +id: long
+  +workCode: String
+  +versionNo: int
+  +workTypeId: long
+  +elementId: long
+  +contractorId: Long
+  +status: RepairWorkStatus
+}
+class WorkDependency #F6F8FC {
+  +predecessorId: long
+  +successorId: long
+}
+
+RepairApiImpl --> RepairServiceImpl
+RepairServiceImpl --> RepairRepository
+RepairServiceImpl --> PlanApprovalRepository
+RepairServiceImpl --> ChangeRequestRepository
+RepairServiceImpl --> WorkScheduleRepository
+RepairServiceImpl --> DependencyPlanner
+RepairServiceImpl --> WorkScopeBuilder
+WorkScopeBuilder --> WorkTypeRuleRepository
+WorkTypeRuleRepository ..> WorkTypeRule
+WorkScopeBuilder ..> PlanVersionDraft
+DependencyPlanner ..> RepairPlan : рассчитывает
+DependencyPlanner ..> WorkGraph : проверяет циклы
+RepairRepository ..> WorkGraph : сохраняет
+RepairRepository ..> RepairProject : читает
+WorkGraph "1" o-- "0..*" RepairWork
+WorkGraph "1" o-- "0..*" WorkDependency
+WorkDependency "0..*" --> "1" RepairWork : предшественник
+WorkDependency "0..*" --> "1" RepairWork : преемник
+RepairProject "1" -- "0..*" RepairWork : все версии
+
+@enduml

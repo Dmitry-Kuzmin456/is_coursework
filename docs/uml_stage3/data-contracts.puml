@@ -1,0 +1,65 @@
+@startuml
+title РемКомСтрой — контракты данных приёмки
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam ArrowColor #42546D
+skinparam nodesep 42
+hide circle
+hide empty members
+
+package "HTTP · JSON" as HTTP {
+  class ReworkRequest <<HTTP DTO>> #E8F0FB {
+    remarks : String
+    deadline : LocalDate
+  }
+  class AcceptanceResponse <<HTTP DTO>> #E8F0FB {
+    readyToClose : boolean
+    unlockedWorks : List<Long>
+  }
+}
+package "Сервис · бизнес-операция" as App {
+  class Rework <<команда>> #E5F3EE {
+    target : Target
+    remarks : String
+    deadline : LocalDate
+  }
+  class Target <<контекст>> #E5F3EE {
+    login : String
+    projectId : long
+    workCode : String
+  }
+  class AcceptanceSummary <<результат>> #E5F3EE {
+    readyToClose : boolean
+    unlockedWorks : List<Long>
+  }
+}
+package "Репозиторий · данные БД" as Storage {
+  class ReworkDecision <<параметры>> #FFF4DC {
+    target : AcceptanceTarget
+    remarks : String
+    deadline : LocalDate
+  }
+  class AcceptanceTarget <<ключи БД>> #FFF4DC {
+    workId : long
+    expertId : long
+  }
+  class AcceptanceRow <<строка результата>> #FFF4DC {
+    readyToClose : boolean
+    unlockedWorkIds : List<Long>
+  }
+}
+
+ReworkRequest -right-> Rework
+Rework o-down- Target
+Rework -right-> ReworkDecision
+ReworkDecision o-down- AcceptanceTarget
+AcceptanceRow -left-> AcceptanceSummary
+AcceptanceSummary -left-> AcceptanceResponse
+Target -[hidden]down-> AcceptanceSummary
+AcceptanceTarget -[hidden]down-> AcceptanceRow
+ReworkRequest -[hidden]down-> AcceptanceResponse
+@enduml

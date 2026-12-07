@@ -1,0 +1,72 @@
+@startuml
+title РемКомСтрой — предметная модель
+skinparam linetype ortho
+skinparam nodesep 52
+skinparam ranksep 48
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #42546D
+hide empty members
+
+class FacilityElement #F6F8FC
+class RepairProject #F6F8FC {
+  +id: long
+  +currentVersion: int
+  +status: ProjectStatus
+}
+class RepairWork #F6F8FC {
+  +id: long
+  +workCode: String
+  +versionNo: int
+  +status: RepairWorkStatus
+}
+class WorkDependency #F6F8FC {
+  +predecessorId: long
+  +successorId: long
+}
+class Contractor #F6F8FC
+class Tender #F6F8FC {
+  +planVersion: int
+  +responseDeadline: Instant
+  +status: TenderStatus
+}
+class Bid #F6F8FC {
+  +price: BigDecimal
+  +durationDays: int
+  +rankPlace: Integer
+  +winner: boolean
+}
+class ChangeRequest #F6F8FC {
+  +status: ChangeRequestStatus
+  +blocksSourceWork: Boolean
+}
+class Acceptance #F6F8FC {
+  +result: AcceptanceResult
+  +remarks: String
+  +correctionDeadline: LocalDate
+}
+class AcceptanceSubmission #F6F8FC
+class WorkEvidence #F6F8FC
+
+FacilityElement "1" -right- "0..*" RepairProject
+RepairProject "1" -right- "0..*" Tender
+RepairProject "1" -down- "0..*" RepairWork
+Tender "1" -right- "0..*" Bid
+Tender "0..*" -down- "0..*" RepairWork
+Bid "0..*" -down-> "1" Contractor
+RepairWork "0..*" -right-> "0..1" Contractor
+WorkDependency ..right> RepairWork
+ChangeRequest "0..*" -right-> "1" RepairWork
+RepairWork "1" -down- "0..*" Acceptance
+RepairWork "1" -down- "0..*" AcceptanceSubmission
+AcceptanceSubmission "0..*" -down- "0..*" WorkEvidence
+
+legend bottom left
+  <b>Кратность связи</b>
+  1 — ровно один
+  0..1 — ноль или один
+  0..* — ноль или больше
+endlegend
+@enduml

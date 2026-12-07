@@ -1,0 +1,81 @@
+@startuml
+title РемКомСтрой — журнал работ, сроки и уведомления
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam ArrowColor #42546D
+hide empty members
+
+class WorkJournalApiImpl #E8F0FB
+class WorkJournalServiceImpl #E5F3EE {
+  +recordWork(actor, projectId, workCode, entry)
+  +uploadEvidence(actor, projectId, workCode, file): WorkEvidence
+}
+class DelayMonitor <<Scheduled>> #E5F3EE {
+  +recordOverdueWorks(now)
+}
+class AlertResource #E8F0FB
+class AlertService #E5F3EE {
+  +listUnread(actor): List<WorkDelayAlert>
+  +markRead(actor, alertId)
+}
+interface WorkJournalRepository #FFF4DC {
+  +addEntry(workId, entry): WorkLogEntry
+  +findEntries(workId): List<WorkLogEntry>
+  +saveEvidence(workId, evidence): WorkEvidence
+}
+interface WorkScheduleRepository #FFF4DC {
+  +saveSchedule(workId, schedule)
+  +recordWorkStart(workId, startedAt)
+  +recordWorkFinish(workId, finishedAt)
+  +clearWorkFinish(workId)
+  +findOverdueCurrentWorks(now): List<WorkSchedule>
+}
+interface WorkAlertRepository #FFF4DC {
+  +recordDelay(workId, recipientId, plannedEndAt)
+  +findUnread(recipientId): List<WorkDelayAlert>
+  +markRead(recipientId, alertId)
+}
+class WorkLogEntry #F6F8FC {
+  +performedOn: LocalDate
+  +description: String
+  +completedVolume: BigDecimal
+  +materials: String
+}
+class WorkEvidence #F6F8FC {
+  +kind: EvidenceKind
+  +fileName: String
+  +mediaType: String
+  +content: byte[]
+}
+class WorkSchedule #F6F8FC {
+  +plannedStartAt: Instant
+  +plannedEndAt: Instant
+  +startedAt: Instant
+  +finishedAt: Instant
+}
+class WorkDelayAlert #F6F8FC {
+  +recipientId: long
+  +plannedEndAt: Instant
+  +createdAt: Instant
+  +readAt: Instant
+}
+class RepairWork #F6F8FC
+
+WorkJournalApiImpl --> WorkJournalServiceImpl
+WorkJournalServiceImpl --> WorkJournalRepository
+WorkJournalRepository ..> WorkLogEntry
+WorkJournalRepository ..> WorkEvidence
+DelayMonitor --> WorkScheduleRepository
+DelayMonitor --> WorkAlertRepository
+AlertResource --> AlertService
+AlertService --> WorkAlertRepository
+WorkScheduleRepository ..> WorkSchedule
+WorkAlertRepository ..> WorkDelayAlert
+WorkLogEntry "0..*" --> "1" RepairWork
+WorkEvidence "0..*" --> "1" RepairWork
+WorkSchedule "0..1" --> "1" RepairWork
+WorkDelayAlert "0..*" --> "1" WorkSchedule
+@enduml

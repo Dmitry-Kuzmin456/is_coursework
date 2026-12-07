@@ -1,0 +1,47 @@
+@startuml
+title РемКомСтрой — U4 · Сообщить о скрытом дефекте / публикация новой версии
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam maxMessageSize 225
+hide footbox
+actor "Администратор" as Admin
+participant ChangeRequestApiImpl as Api #E8F0FB
+participant ChangeRequestServiceImpl as Service #E5F3EE
+participant "Repair\nRepository" as Repair #FFF4DC
+participant "ChangeRequest\nRepository" as Changes #FFF4DC
+participant "PlanVersion\nFactory" as Factory #E5F3EE
+participant "Dependency\nPlanner" as Planner #E5F3EE
+participant "WorkSchedule\nRepository" as Schedule #FFF4DC
+database PostgreSQL as DB
+participant TenderServiceImpl as Tenders #E5F3EE
+
+Admin -> Api : Утвердить и опубликовать новый план\npublishChange(requestId, change)
+Api -> Service : publishChange(actor, requestId, change)
+group Транзакция публикации
+  Service -> Repair : lockProject(projectId)
+  Service -> Changes : lockRequest(requestId)
+  break Запрос не одобрен
+    Api --> Admin : Публикация отклонена
+  end
+  Service -> Repair : loadGraph(projectId, oldVersion)
+  Service -> Factory : createNext(current, change)
+  Factory --> Service : PlanVersionDraft
+  Service -> Repair : insertGraph(projectId, draft)
+  Repair --> Service : WorkIdMap
+  Service -> Repair : loadGraph(projectId, newVersion)
+  Service -> Planner : calculateSchedule(graph, estimates)
+  loop Для каждой запланированной работы
+    Service -> Schedule : saveSchedule(workId, schedule)
+  end
+  Service -> Changes : markDone(requestId)
+  Changes -> DB : UPDATE c_change_requests SET status = 'DONE'
+  DB -> DB : change_request_done
+  Service -> Tenders : reissueTenders(actor, projectId, oldVersion, newVersion)
+  Service -> Repair : canPerform(contractorId, workTypeId)
+  alt Текущий подрядчик может выполнить работу
+    Service -> Repair : assignWorks(workIds, contractorId)
+  else Нужен тендер
+    Service -> Tenders : createTender(actor, projectId, workIds, deadline)
+  end
+end
+@enduml

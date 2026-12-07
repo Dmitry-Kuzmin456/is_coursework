@@ -1,0 +1,94 @@
+@startuml
+title РемКомСтрой — учётные записи и роли
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam ArrowColor #42546D
+hide empty members
+
+class AuthApiImpl <<JAX-RS>> #E8F0FB {
+  +register(request): Response
+  +signIn(request): Session
+  +requestPasswordReset(request)
+  +resetPassword(request)
+  +signOut(authorization)
+}
+class AuthServiceImpl #E5F3EE {
+  +register(request): long
+  +signIn(email, password): Session
+  +requestPasswordReset(email)
+  +resetPassword(token, newPassword)
+  +signOut(token)
+}
+class CredentialRepository #FFF4DC {
+  +saveCredentials(credentials)
+  +findByLoginEmail(email): UserCredentials
+  +saveResetToken(resetToken)
+  +consumeResetToken(digest, now): Optional<Long>
+}
+class ResetLinkSenderImpl <<Adapter>> #F6F8FC
+interface ResetLinkSender #E5F3EE {
+  +sendResetLink(email, token)
+}
+class PasswordHasher #E5F3EE {
+  +hash(password): String
+  +verify(password, hash): boolean
+}
+class UserCredentials #F6F8FC {
+  +loginEmail: String
+  +passwordHash: String
+  +passwordChangedAt: Instant
+}
+class PasswordResetToken #F6F8FC {
+  +tokenDigest: byte[]
+  +expiresAt: Instant
+  +usedAt: Instant
+}
+class AccessServiceImpl #E5F3EE {
+  +requireRole(actor, role)
+  +requireContractor(actor): long
+  +requireWorkOwner(actor, work)
+}
+interface AccessRepository #FFF4DC {
+  +insertUser(user): AppUser
+  +findRoles(userId): Set<Role>
+  +findContractor(userId): Optional<Contractor>
+}
+class ActorContext <<DTO>> #F6F1FB {
+  +userId: long
+}
+class AppUser #F6F8FC {
+  +id: long
+  +email: String
+}
+enum Role #F6F8FC {
+  ADMIN
+  CONTRACTOR
+  EXPERT
+}
+class CompanyRepresentative #F6F8FC {
+  +primary: boolean
+}
+class Contractor #F6F8FC {
+  +id: long
+  +status: ContractorStatus
+}
+
+AuthApiImpl --> AuthServiceImpl
+AuthServiceImpl --> CredentialRepository
+AuthServiceImpl --> PasswordHasher
+AuthServiceImpl --> ResetLinkSender
+ResetLinkSenderImpl ..|> ResetLinkSender
+CredentialRepository ..> UserCredentials
+UserCredentials "0..1" --> "1" AppUser
+UserCredentials "1" -- "0..*" PasswordResetToken
+AccessServiceImpl --> AccessRepository
+AccessServiceImpl ..> ActorContext
+AccessRepository ..> AppUser
+AppUser "0..*" -- "0..*" Role : c_user_roles
+CompanyRepresentative "0..1" --> "1" AppUser
+CompanyRepresentative "0..*" --> "1" Contractor
+
+@enduml

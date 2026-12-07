@@ -1,0 +1,25 @@
+@startuml
+title РемКомСтрой — U3 · Принять этап ремонта / закрытие проекта
+skinparam defaultFontName Arial
+skinparam shadowing false
+hide footbox
+actor "Администратор" as Admin
+participant AcceptanceApiImpl as Api #E8F0FB
+participant AcceptanceServiceImpl as Service #E5F3EE
+participant RepairRepository as Repair #FFF4DC
+participant AcceptancePolicy as Policy #E5F3EE
+
+Admin -> Api : Закрыть проект после приёмки\ncloseProject(projectId)
+Api -> Service : closeProject(actor, projectId)
+group Транзакция
+  Service -> Repair : lockProject(projectId)
+  Service -> Repair : loadGraph(projectId, version)
+  Service -> Policy : checkProjectClosure(graph)
+  alt Все обязательные работы приняты
+    Service -> Repair : updateProjectStatus(projectId, IN_PROGRESS, COMPLETED)
+    Api --> Admin : Проект завершён
+  else Остались обязательные работы
+    Api --> Admin : Закрытие отклонено
+  end
+end
+@enduml

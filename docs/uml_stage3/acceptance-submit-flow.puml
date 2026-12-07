@@ -1,0 +1,33 @@
+@startuml
+title РемКомСтрой — U3 · Принять этап ремонта / передача результата
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam maxMessageSize 240
+hide footbox
+actor "Подрядчик" as User
+participant AcceptanceApiImpl as Api #E8F0FB
+participant AcceptanceServiceImpl as Service #E5F3EE
+participant RepairRepository as Repair #FFF4DC
+participant "Submission\nRepository" as Submission #FFF4DC
+participant "WorkJournal\nRepository" as Journal #FFF4DC
+participant AcceptancePolicy as Policy #E5F3EE
+participant "WorkSchedule\nRepository" as Schedule #FFF4DC
+
+User -> Api : Передать результат и материалы\nsubmitForAcceptance(projectId, workCode, evidenceIds)
+Api -> Service : submitForAcceptance(Submit)
+group Транзакция
+  Service -> Repair : lockProject(projectId)
+  Service -> Repair : findCurrentWork(projectId, workCode)
+  Service -> Repair : loadGraph(projectId, version)
+  Service -> Submission : loadEvidence(workId, evidenceIds)
+  Service -> Journal : findEntries(workId)
+  Service -> Policy : checkSubmission(work, graph, entries, evidence)
+  alt Работа и материалы прошли проверку
+    Service -> Submission : saveSubmission(workId, actorId, evidenceIds)
+    Service -> Repair : updateWorkStatus(workId, work.status, ON_ACCEPTANCE)
+    Service -> Schedule : recordWorkFinish(workId, finishedAt)
+  else Работа недоступна к передаче или комплект неполон
+    Api --> User : Передача отклонена
+  end
+end
+@enduml

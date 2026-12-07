@@ -1,0 +1,36 @@
+@startuml
+title РемКомСтрой — сквозной ход прецедентов
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam maxMessageSize 240
+hide footbox
+
+actor "Администратор" as Admin
+actor "Технический эксперт" as Expert
+actor "Подрядчик" as Contractor
+participant "РемКомСтрой" as System #E5F3EE
+
+group U1 · Провести ремонт
+  Admin -> System : Зарегистрировать заявку на ремонт
+  Expert -> System : Подтвердить состав работ
+  Admin -> System : Утвердить план
+end
+
+ref over Admin, System : U2 · Провести тендер\nОт приглашений до назначения подрядчика
+
+loop Пока есть незавершённые работы
+  Contractor -> System : Начать доступный этап (U1)
+  opt Обнаружен скрытый дефект
+    ref over Expert, System : U4 · Сообщить о скрытом дефекте\nЗапрос, решение эксперта, публикация новой версии
+    opt Нужен другой подрядчик
+      ref over Admin, System : U2 · Провести тендер на дополнительно выявленную работу
+    end
+  end
+  loop Передача и повторная проверка до приёмки
+    Contractor -> System : Передать результат с материалами
+    ref over Expert, System : U3 · Принять этап ремонта\nПринять работу или вернуть на доработку
+  end
+end
+
+Admin -> System : Закрыть проект после приёмки обязательных работ (U3)
+@enduml

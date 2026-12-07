@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: remkomstroy
+      POSTGRES_USER: remkomstroy
+      POSTGRES_PASSWORD: local-demo-db
+    volumes:
+      - ./00-schema.sql:/docker-entrypoint-initdb.d/00-schema.sql:ro
+      - ../../db/create_database.sql:/docker-entrypoint-initdb.d/01-stage2.sql:ro
+      - ../../db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - ../../db/migrations/003_stage3.sql:/docker-entrypoint-initdb.d/03-stage3.sql:ro
+      - ../../db/migrations/004_repair_workflow.sql:/docker-entrypoint-initdb.d/04-workflow.sql:ro
+      - ../../db/migrations/005_backend.sql:/docker-entrypoint-initdb.d/05-backend.sql:ro
+      - ./06-accounts.sql:/docker-entrypoint-initdb.d/06-accounts.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "remkomstroy", "-d", "remkomstroy"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
+  app:
+    image: quay.io/wildfly/wildfly:37.0.1.Final-jdk21
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POSTGRES_PASSWORD: local-demo-db
+      REMKOMSTROY_DEMO_BASIC: "true"
+    entrypoint: ["/bin/sh", "/opt/remkomstroy/start-wildfly.sh"]
+    ports:
+      - "127.0.0.1:${REMKOMSTROY_PORT:-18080}:8080"
+    volumes:
+      - ./start-wildfly.sh:/opt/remkomstroy/start-wildfly.sh:ro
+      - ./setup.cli:/opt/remkomstroy/setup.cli:ro
+      - ../target:/opt/remkomstroy/artifacts:ro

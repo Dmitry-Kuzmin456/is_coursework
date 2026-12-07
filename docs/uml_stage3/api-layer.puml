@@ -1,0 +1,75 @@
+@startuml
+title РемКомСтрой — слой REST API
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam ArrowColor #42546D
+hide circle
+hide empty members
+
+package "Ремонт и тендеры" as CoreAPI {
+  interface RepairApi #E8F0FB {
+    +create()
+    +plan()
+    +start()
+  }
+  class RepairApiImpl #F6F8FC
+  RepairApiImpl ..|> RepairApi
+  interface TenderApi #E8F0FB {
+    +create()
+    +bid()
+    +rank()
+    +winner()
+  }
+  class TenderApiImpl #F6F8FC
+  TenderApiImpl ..|> TenderApi
+  interface ChangeRequestApi #E8F0FB {
+    +report()
+    +review()
+    +publish()
+  }
+  class ChangeRequestApiImpl #F6F8FC
+  ChangeRequestApiImpl ..|> ChangeRequestApi
+  interface AcceptanceApi #E8F0FB {
+    +submit()
+    +acceptWork()
+    +returnForRework()
+  }
+  class AcceptanceApiImpl #F6F8FC
+  AcceptanceApiImpl ..|> AcceptanceApi
+}
+
+package "Доступ и сопровождение" as SupportAPI {
+  interface AuthApi #E8F0FB {
+    +register()
+    +signIn()
+    +requestReset()
+  }
+  class AuthApiImpl #F6F8FC
+  AuthApiImpl ..|> AuthApi
+  interface CatalogApi #E8F0FB {
+    +facilities()
+    +rule()
+  }
+  class CatalogApiImpl #F6F8FC
+  CatalogApiImpl ..|> CatalogApi
+  interface WorkJournalApi #E8F0FB {
+    +append()
+    +upload()
+  }
+  class WorkJournalApiImpl #F6F8FC
+  WorkJournalApiImpl ..|> WorkJournalApi
+  interface MonitoringApi #E8F0FB {
+    +alerts()
+    +completion()
+  }
+  class MonitoringApiImpl #F6F8FC
+  MonitoringApiImpl ..|> MonitoringApi
+}
+
+RepairApi -[hidden]down-> AuthApiImpl
+AcceptanceApi -[hidden]down-> MonitoringApiImpl
+@enduml

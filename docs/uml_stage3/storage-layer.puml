@@ -1,0 +1,51 @@
+@startuml
+title РемКомСтрой — контракты хранилища
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam ArrowColor #42546D
+hide circle
+hide empty members
+
+package "Проекты и работы" as CoreStorage {
+  interface RepairRepository #F2ECFA
+  class RepairRepositoryImpl #FFF4DC
+  RepairRepositoryImpl ..|> RepairRepository
+  interface PlanRepository #F2ECFA
+  class PlanRepositoryImpl #FFF4DC
+  PlanRepositoryImpl ..|> PlanRepository
+  interface TenderRepository #F2ECFA
+  class TenderRepositoryImpl #FFF4DC
+  TenderRepositoryImpl ..|> TenderRepository
+  interface ChangeRequestRepository #F2ECFA
+  class ChangeRequestRepositoryImpl #FFF4DC
+  ChangeRequestRepositoryImpl ..|> ChangeRequestRepository
+  interface WorkJournalRepository #F2ECFA
+  class WorkJournalRepositoryImpl #FFF4DC
+  WorkJournalRepositoryImpl ..|> WorkJournalRepository
+}
+
+package "Доступ и сопровождение" as SupportStorage {
+  interface AccessRepository #F2ECFA
+  class AccessRepositoryImpl #FFF4DC
+  AccessRepositoryImpl ..|> AccessRepository
+  interface CredentialRepository #F2ECFA
+  class CredentialRepositoryImpl #FFF4DC
+  CredentialRepositoryImpl ..|> CredentialRepository
+  interface CatalogRepository #F2ECFA
+  class CatalogRepositoryImpl #FFF4DC
+  CatalogRepositoryImpl ..|> CatalogRepository
+  interface MonitoringRepository #F2ECFA
+  class MonitoringRepositoryImpl #FFF4DC
+  MonitoringRepositoryImpl ..|> MonitoringRepository
+  interface AuditRepository #F2ECFA
+  class AuditRepositoryImpl #FFF4DC
+  AuditRepositoryImpl ..|> AuditRepository
+}
+
+RepairRepository -[hidden]down-> AccessRepositoryImpl
+WorkJournalRepository -[hidden]down-> AuditRepositoryImpl
+@enduml

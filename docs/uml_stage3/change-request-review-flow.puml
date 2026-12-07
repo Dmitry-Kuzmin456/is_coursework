@@ -1,0 +1,34 @@
+@startuml
+title РемКомСтрой — U4 · Сообщить о скрытом дефекте / заявка и решение эксперта
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam maxMessageSize 240
+hide footbox
+actor "Подрядчик" as Contractor
+actor "Эксперт" as Expert
+participant ChangeRequestApiImpl as Api #E8F0FB
+participant ChangeRequestServiceImpl as Service #E5F3EE
+participant RepairRepository as Repair #FFF4DC
+participant "ChangeRequest\nRepository" as Changes #FFF4DC
+
+Contractor -> Api : Описать дефект и приложить материалы\nreportDefect(projectId, workCode, defect, evidenceIds)
+Api -> Service : reportDefect(actor, projectId, workCode, defect, evidenceIds)
+group Транзакция создания
+  Service -> Repair : lockProject(projectId)
+  Service -> Repair : findCurrentWork(projectId, workCode)
+  Service -> Changes : insert(request)
+  Service -> Changes : attachEvidence(requestId, evidenceIds)
+end
+Expert -> Api : Вынести решение по запросу\nreview(requestId, decision, explanation)
+Api -> Service : review(actor, requestId, decision, explanation)
+group Фиксация решения
+  Service -> Changes : lockRequest(requestId)
+  alt Нужны уточнения
+    Service -> Changes : saveExpertDecision(requestId, expertId, NEEDS_CLARIFICATION, explanation)
+  else Дефект подтверждён
+    Service -> Changes : saveExpertDecision(requestId, expertId, APPROVED, explanation)
+  else Запрос отклонён
+    Service -> Changes : saveExpertDecision(requestId, expertId, REJECTED, explanation)
+  end
+end
+@enduml

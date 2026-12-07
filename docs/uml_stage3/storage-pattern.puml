@@ -1,0 +1,58 @@
+@startuml
+title РемКомСтрой — репозитории и PostgreSQL-адаптер
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam ArrowColor #42546D
+hide empty members
+
+interface RepairRepository <<Repository>> #F2ECFA
+interface TenderRepository <<Repository>> #F2ECFA
+interface AcceptanceRepository <<Repository>> #F2ECFA
+interface Stage2Repository <<Repository>> #F2ECFA
+class RepairRepositoryImpl #FFF4DC {
+  +lockProject(projectId, lock): Project
+  +findReadyWorks(contractorId, projectId, version): List<ReadyWork>
+  +findCurrentWork(projectId, version, workCode): Work
+}
+class TenderRepositoryImpl #FFF4DC {
+  +latestOffers(tenderId): List<Input>
+  +appendBid(tenderId, contractorId, price, days, start, warranty): long
+}
+class AcceptanceServiceImpl #E5F3EE
+class Stage2RepositoryImpl <<Adapter>> #FFF4DC {
+  +readyWorks(contractorId, projectId): List<ReadyRow>
+  +tenderOffers(tenderId): List<OfferRow>
+  +registerRework(decision: ReworkDecision)
+  +acceptWork(target: AcceptanceTarget): AcceptanceRow
+}
+class "Операции PL/pgSQL второго этапа" as Stage2Routines <<SQL>> #F6F8FC {
+  ready_repair_works
+  tender_bids
+  register_acceptance
+  accept_work_and_check_project
+}
+interface "jakarta.persistence.EntityManager" as EntityManager <<JPA>> #F2ECFA
+interface "javax.sql.DataSource" as DataSource <<WildFly JTA>> #F2ECFA
+class RepairWorkEntity <<Entity>> #F6F8FC
+class SqlQueries #FFF4DC
+
+RepairRepositoryImpl ..|> RepairRepository
+TenderRepositoryImpl ..|> TenderRepository
+RepairRepositoryImpl --> Stage2Repository
+TenderRepositoryImpl --> Stage2Repository
+AcceptanceServiceImpl --> AcceptanceRepository
+Stage2Repository --|> AcceptanceRepository
+Stage2RepositoryImpl ..|> Stage2Repository
+Stage2RepositoryImpl ..> Stage2Routines : вызовы PL/pgSQL
+RepairRepositoryImpl --> EntityManager
+TenderRepositoryImpl --> SqlQueries
+SqlQueries --> EntityManager
+RepairRepositoryImpl ..> RepairWorkEntity
+
+EntityManager ..> DataSource : JTA DataSource
+Stage2RepositoryImpl --> EntityManager : createNativeQuery
+
+@enduml

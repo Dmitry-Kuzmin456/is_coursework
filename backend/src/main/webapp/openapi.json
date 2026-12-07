@@ -1,0 +1,3971 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "РемКомСтрой — REST API",
+    "version": "1.0.0",
+    "description": "Контракты JSON третьего этапа. Получите accessToken через /auth/sign-in и передайте его в Authorize."
+  },
+  "servers": [
+    {
+      "url": "./api",
+      "description": "Сервер, на котором опубликована схема"
+    },
+    {
+      "url": "http://127.0.0.1:18080/remkomstroy/api",
+      "description": "Локальный стенд Docker Compose"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Приёмка"
+    },
+    {
+      "name": "Учётные записи"
+    },
+    {
+      "name": "Справочники"
+    },
+    {
+      "name": "Скрытые дефекты"
+    },
+    {
+      "name": "Мониторинг"
+    },
+    {
+      "name": "План ремонта"
+    },
+    {
+      "name": "Тендеры"
+    },
+    {
+      "name": "Журнал и материалы"
+    }
+  ],
+  "paths": {
+    "/projects/{projectId}/works/{workCode}/accept": {
+      "post": {
+        "tags": [
+          "Приёмка"
+        ],
+        "summary": "Принять работу",
+        "operationId": "acceptance_acceptWork",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptanceHttp.AcceptanceResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          },
+          {
+            "name": "workCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "REINFORCE"
+            }
+          }
+        ]
+      }
+    },
+    "/projects/{projectId}/works/{workCode}/rework": {
+      "post": {
+        "tags": [
+          "Приёмка"
+        ],
+        "summary": "Вернуть на доработку",
+        "operationId": "acceptance_returnForRework",
+        "responses": {
+          "204": {
+            "description": "Выполнено"
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          },
+          {
+            "name": "workCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "REINFORCE"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptanceHttp.ReworkRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/works/{workCode}/submit": {
+      "post": {
+        "tags": [
+          "Приёмка"
+        ],
+        "summary": "Передать на приёмку",
+        "operationId": "acceptance_submit",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptanceHttp.SubmissionResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          },
+          {
+            "name": "workCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "REINFORCE"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptanceHttp.Submission"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "tags": [
+          "Учётные записи"
+        ],
+        "summary": "Зарегистрироваться",
+        "operationId": "auth_register",
+        "responses": {
+          "201": {
+            "description": "Создано",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthHttp.RegistrationResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthHttp.RegistrationRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/sign-in": {
+      "post": {
+        "tags": [
+          "Учётные записи"
+        ],
+        "summary": "Получить Bearer-токен",
+        "operationId": "auth_signIn",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthHttp.SessionResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthHttp.Login"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/password-reset/request": {
+      "post": {
+        "tags": [
+          "Учётные записи"
+        ],
+        "summary": "Запросить код восстановления",
+        "operationId": "auth_requestReset",
+        "responses": {
+          "204": {
+            "description": "Выполнено"
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthHttp.ResetRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/password-reset": {
+      "post": {
+        "tags": [
+          "Учётные записи"
+        ],
+        "summary": "Сменить пароль по коду",
+        "operationId": "auth_reset",
+        "responses": {
+          "204": {
+            "description": "Выполнено"
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthHttp.Reset"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/sign-out": {
+      "post": {
+        "tags": [
+          "Учётные записи"
+        ],
+        "summary": "Завершить сеанс",
+        "operationId": "auth_signOut",
+        "responses": {
+          "204": {
+            "description": "Выполнено"
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/catalog/facilities": {
+      "get": {
+        "tags": [
+          "Справочники"
+        ],
+        "summary": "Получить объекты",
+        "operationId": "catalog_facilities",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CatalogHttp.ItemResponse"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Справочники"
+        ],
+        "summary": "Добавить объект",
+        "operationId": "catalog_facility",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogHttp.CreatedResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogHttp.FacilityRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/catalog/facilities/{id}/elements": {
+      "get": {
+        "tags": [
+          "Справочники"
+        ],
+        "summary": "Получить элементы объекта",
+        "operationId": "catalog_elements",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CatalogHttp.ElementResponse"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Справочники"
+        ],
+        "summary": "Добавить элемент",
+        "operationId": "catalog_element",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogHttp.CreatedResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogHttp.ElementRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/catalog/work-types": {
+      "get": {
+        "tags": [
+          "Справочники"
+        ],
+        "summary": "Получить виды работ",
+        "operationId": "catalog_workTypes",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CatalogHttp.ItemResponse"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Справочники"
+        ],
+        "summary": "Добавить вид работ",
+        "operationId": "catalog_type",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogHttp.CreatedResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogHttp.Name"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/catalog/contractors": {
+      "get": {
+        "tags": [
+          "Справочники"
+        ],
+        "summary": "Получить подрядчиков",
+        "operationId": "catalog_contractors",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CatalogHttp.ItemResponse"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Справочники"
+        ],
+        "summary": "Зарегистрировать подрядчика",
+        "operationId": "catalog_contractor",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogHttp.CreatedResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogHttp.ContractorRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/catalog/contractors/{id}": {
+      "put": {
+        "tags": [
+          "Справочники"
+        ],
+        "summary": "Обновить подрядчика",
+        "operationId": "catalog_updateContractor",
+        "responses": {
+          "204": {
+            "description": "Выполнено"
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogContractorUpdate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/catalog/users/{id}/roles/{role}": {
+      "put": {
+        "tags": [
+          "Справочники"
+        ],
+        "summary": "Выдать роль",
+        "operationId": "catalog_role",
+        "responses": {
+          "204": {
+            "description": "Выполнено"
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          },
+          {
+            "name": "role",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ADMIN",
+                "EXPERT",
+                "CONTRACTOR"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/catalog/work-type-rules": {
+      "put": {
+        "tags": [
+          "Справочники"
+        ],
+        "summary": "Сохранить технологическое правило",
+        "operationId": "catalog_rule",
+        "responses": {
+          "204": {
+            "description": "Выполнено"
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogHttp.RuleRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/changes/projects/{projectId}/works/{workCode}": {
+      "post": {
+        "tags": [
+          "Скрытые дефекты"
+        ],
+        "summary": "Сообщить о дефекте",
+        "operationId": "changerequest_report",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeRequestHttp.ReportedResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          },
+          {
+            "name": "workCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "REINFORCE"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeRequestHttp.DefectRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/changes/projects/{projectId}": {
+      "get": {
+        "tags": [
+          "Скрытые дефекты"
+        ],
+        "summary": "Получить запросы проекта",
+        "operationId": "changerequest_list",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChangeRequestHttp.ChangeResponse"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ]
+      }
+    },
+    "/changes/{id}/review": {
+      "post": {
+        "tags": [
+          "Скрытые дефекты"
+        ],
+        "summary": "Рассмотреть запрос",
+        "operationId": "changerequest_review",
+        "responses": {
+          "204": {
+            "description": "Выполнено"
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeRequestHttp.DecisionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/changes/{id}/clarify": {
+      "post": {
+        "tags": [
+          "Скрытые дефекты"
+        ],
+        "summary": "Уточнить запрос",
+        "operationId": "changerequest_clarify",
+        "responses": {
+          "204": {
+            "description": "Выполнено"
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeRequestClarification"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/changes/{id}/publish": {
+      "post": {
+        "tags": [
+          "Скрытые дефекты"
+        ],
+        "summary": "Опубликовать новый план",
+        "operationId": "changerequest_publish",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeRequestHttp.PublishedResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeRequestHttp.PublishRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/monitoring/alerts": {
+      "get": {
+        "tags": [
+          "Мониторинг"
+        ],
+        "summary": "Получить уведомления",
+        "operationId": "monitoring_alerts",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MonitoringHttp.AlertResponse"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/monitoring/alerts/{id}/read": {
+      "post": {
+        "tags": [
+          "Мониторинг"
+        ],
+        "summary": "Прочитать уведомление",
+        "operationId": "monitoring_markRead",
+        "responses": {
+          "204": {
+            "description": "Выполнено"
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ]
+      }
+    },
+    "/monitoring/projects/{id}/status": {
+      "get": {
+        "tags": [
+          "Мониторинг"
+        ],
+        "summary": "Получить статус проекта",
+        "operationId": "monitoring_status",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringHttp.StatusResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ]
+      }
+    },
+    "/monitoring/projects/{id}/completion": {
+      "get": {
+        "tags": [
+          "Мониторинг"
+        ],
+        "summary": "Получить итоги и гарантии",
+        "operationId": "monitoring_completion",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringHttp.CompletionResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ]
+      }
+    },
+    "/monitoring/projects/{id}/works/{code}/warranty-claims": {
+      "post": {
+        "tags": [
+          "Мониторинг"
+        ],
+        "summary": "Подать гарантийное обращение",
+        "operationId": "monitoring_claim",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringHttp.ClaimResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MonitoringHttp.Claim"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects": {
+      "post": {
+        "tags": [
+          "План ремонта"
+        ],
+        "summary": "Создать заявку и граф",
+        "operationId": "repair_create",
+        "responses": {
+          "201": {
+            "description": "Создано",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepairHttp.ProjectPlanResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepairHttp.CreateProjectRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/plan": {
+      "get": {
+        "tags": [
+          "План ремонта"
+        ],
+        "summary": "Получить план ремонта",
+        "operationId": "repair_plan",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepairHttp.ProjectPlanResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ]
+      }
+    },
+    "/projects/{projectId}/versions": {
+      "get": {
+        "tags": [
+          "План ремонта"
+        ],
+        "summary": "Получить версии плана",
+        "operationId": "repair_versions",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ]
+      }
+    },
+    "/projects/{projectId}/plan/confirm": {
+      "post": {
+        "tags": [
+          "План ремонта"
+        ],
+        "summary": "Подтвердить состав работ",
+        "operationId": "repair_confirm",
+        "responses": {
+          "204": {
+            "description": "Выполнено"
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ]
+      }
+    },
+    "/projects/{projectId}/plan/approve": {
+      "post": {
+        "tags": [
+          "План ремонта"
+        ],
+        "summary": "Утвердить план",
+        "operationId": "repair_approve",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepairHttp.ProjectPlanResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ]
+      }
+    },
+    "/projects/{projectId}/ready-works": {
+      "get": {
+        "tags": [
+          "План ремонта"
+        ],
+        "summary": "Получить доступные работы",
+        "operationId": "repair_listReadyWorks",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RepairHttp.ReadyWorkResponse"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ]
+      }
+    },
+    "/projects/{projectId}/close": {
+      "post": {
+        "tags": [
+          "План ремонта"
+        ],
+        "summary": "Закрыть проект",
+        "operationId": "repair_close",
+        "responses": {
+          "204": {
+            "description": "Выполнено"
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ]
+      }
+    },
+    "/projects/{projectId}/start/{workCode}": {
+      "post": {
+        "tags": [
+          "План ремонта"
+        ],
+        "summary": "Начать работу",
+        "operationId": "repair_start",
+        "responses": {
+          "204": {
+            "description": "Выполнено"
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          },
+          {
+            "name": "workCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "REINFORCE"
+            }
+          }
+        ]
+      }
+    },
+    "/tenders/projects/{projectId}": {
+      "post": {
+        "tags": [
+          "Тендеры"
+        ],
+        "summary": "Открыть тендер",
+        "operationId": "tender_create",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenderHttp.TenderResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenderHttp.CreateTenderRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tenders/invitations": {
+      "get": {
+        "tags": [
+          "Тендеры"
+        ],
+        "summary": "Получить приглашения",
+        "operationId": "tender_invitations",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TenderHttp.InvitationResponse"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tenders/{id}/invite": {
+      "post": {
+        "tags": [
+          "Тендеры"
+        ],
+        "summary": "Пригласить подрядчиков",
+        "operationId": "tender_invite",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenderHttp.InvitationsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ]
+      }
+    },
+    "/tenders/{id}/invitation": {
+      "post": {
+        "tags": [
+          "Тендеры"
+        ],
+        "summary": "Ответить на приглашение",
+        "operationId": "tender_respond",
+        "responses": {
+          "204": {
+            "description": "Выполнено"
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenderHttp.InvitationRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tenders/{id}/bids": {
+      "post": {
+        "tags": [
+          "Тендеры"
+        ],
+        "summary": "Подать или обновить предложение",
+        "operationId": "tender_bid",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenderHttp.BidResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenderHttp.OfferRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tenders/{id}/ranking": {
+      "post": {
+        "tags": [
+          "Тендеры"
+        ],
+        "summary": "Рассчитать рейтинг",
+        "operationId": "tender_rank",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenderHttp.RankingResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "Ключи критериев: PRICE, DURATION, LATE, REWORK, WARRANTY. Пустой объект использует стандартные веса.",
+                "properties": {
+                  "PRICE": {
+                    "type": "number",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "DURATION": {
+                    "type": "number",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "LATE": {
+                    "type": "number",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "REWORK": {
+                    "type": "number",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "WARRANTY": {
+                    "type": "number",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  }
+                },
+                "additionalProperties": false,
+                "example": {
+                  "PRICE": 40,
+                  "DURATION": 25,
+                  "LATE": 15,
+                  "REWORK": 15,
+                  "WARRANTY": 5
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tenders/{id}/bids/{bidId}/preview": {
+      "get": {
+        "tags": [
+          "Тендеры"
+        ],
+        "summary": "Оценить назначение",
+        "operationId": "tender_preview",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenderHttp.AwardResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          },
+          {
+            "name": "bidId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 2
+            }
+          }
+        ]
+      }
+    },
+    "/tenders/{id}/winner": {
+      "post": {
+        "tags": [
+          "Тендеры"
+        ],
+        "summary": "Выбрать победителя",
+        "operationId": "tender_winner",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenderHttp.AwardResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenderHttp.Winner"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tenders/{id}/cancel": {
+      "post": {
+        "tags": [
+          "Тендеры"
+        ],
+        "summary": "Отменить тендер",
+        "operationId": "tender_cancel",
+        "responses": {
+          "204": {
+            "description": "Выполнено"
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ]
+      }
+    },
+    "/tenders/{id}/refuse-award": {
+      "post": {
+        "tags": [
+          "Тендеры"
+        ],
+        "summary": "Отказаться от назначения",
+        "operationId": "tender_refuseAward",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenderHttp.TenderResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ]
+      }
+    },
+    "/work-journal/projects/{projectId}/works/{workCode}/journal": {
+      "get": {
+        "tags": [
+          "Журнал и материалы"
+        ],
+        "summary": "Получить журнал",
+        "operationId": "workjournal_journal",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkJournalHttp.JournalResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          },
+          {
+            "name": "workCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "REINFORCE"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Журнал и материалы"
+        ],
+        "summary": "Добавить запись",
+        "operationId": "workjournal_append",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkJournalHttp.EntryCreatedResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          },
+          {
+            "name": "workCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "REINFORCE"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkJournalHttp.EntryRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/work-journal/projects/{projectId}/works/{workCode}/evidence": {
+      "post": {
+        "tags": [
+          "Журнал и материалы"
+        ],
+        "summary": "Загрузить материал",
+        "operationId": "workjournal_upload",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkJournalHttp.EvidenceCreatedResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          },
+          {
+            "name": "workCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "REINFORCE"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkJournalHttp.UploadRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/work-journal/projects/{projectId}/works/{workCode}/evidence/{id}": {
+      "get": {
+        "tags": [
+          "Журнал и материалы"
+        ],
+        "summary": "Скачать материал",
+        "operationId": "workjournal_download",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка запроса или состояния операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          },
+          {
+            "name": "workCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "REINFORCE"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "AcceptanceHttp.AcceptanceResponse": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "versionNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "acceptedCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "remainingCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "readyToClose": {
+            "type": "boolean"
+          },
+          "unlockedWorks": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        },
+        "required": [
+          "acceptedCount",
+          "projectId",
+          "readyToClose",
+          "remainingCount",
+          "unlockedWorks",
+          "versionNo"
+        ],
+        "example": {
+          "projectId": 1,
+          "versionNo": 1,
+          "acceptedCount": 2,
+          "remainingCount": 4,
+          "readyToClose": false,
+          "unlockedWorks": [
+            2
+          ]
+        }
+      },
+      "AcceptanceHttp.Submission": {
+        "type": "object",
+        "properties": {
+          "evidenceIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "minItems": 1,
+            "maxItems": 500
+          }
+        },
+        "required": [
+          "evidenceIds"
+        ],
+        "example": {
+          "evidenceIds": [
+            1,
+            2,
+            3
+          ]
+        }
+      },
+      "AcceptanceHttp.ReworkRequest": {
+        "type": "object",
+        "properties": {
+          "remarks": {
+            "type": "string"
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "deadline",
+          "remarks"
+        ],
+        "example": {
+          "remarks": "Проверить крепёж",
+          "deadline": "2027-01-15"
+        }
+      },
+      "AcceptanceHttp.SubmissionResponse": {
+        "type": "object",
+        "properties": {
+          "submissionId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "submissionId"
+        ]
+      },
+      "AuthHttp.RegistrationRequest": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 256,
+            "format": "password"
+          }
+        },
+        "required": [
+          "email",
+          "fullName",
+          "password"
+        ],
+        "example": {
+          "fullName": "Анна Иванова",
+          "email": "anna@example.test",
+          "password": "Example-account-42"
+        }
+      },
+      "AuthHttp.SessionResponse": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "tokenType": {
+            "type": "string"
+          },
+          "idleTimeoutSeconds": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "accessToken",
+          "idleTimeoutSeconds",
+          "tokenType"
+        ]
+      },
+      "AuthHttp.Login": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "format": "password"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "example": {
+          "email": "expert@example.test",
+          "password": "Local-demo-only-42"
+        }
+      },
+      "AuthHttp.ResetRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "AuthHttp.Reset": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 256,
+            "format": "password"
+          }
+        },
+        "required": [
+          "password",
+          "token"
+        ]
+      },
+      "AuthHttp.RegistrationResponse": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "userId"
+        ]
+      },
+      "BidHttp.RankedBid": {
+        "type": "object",
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "score": {
+            "type": "number"
+          },
+          "input": {
+            "$ref": "#/components/schemas/BidHttp.RankingInput"
+          }
+        },
+        "required": [
+          "input",
+          "rank",
+          "score"
+        ]
+      },
+      "BidHttp.RankingInput": {
+        "type": "object",
+        "properties": {
+          "offer": {
+            "$ref": "#/components/schemas/BidHttp.Offer"
+          },
+          "contractorId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "history": {
+            "$ref": "#/components/schemas/BidHttp.History"
+          }
+        },
+        "required": [
+          "contractorId",
+          "history",
+          "offer"
+        ]
+      },
+      "BidHttp.Offer": {
+        "type": "object",
+        "properties": {
+          "bidId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "company": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number"
+          },
+          "durationDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "warrantyMonths": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "bidId",
+          "company",
+          "durationDays",
+          "price",
+          "startDate",
+          "warrantyMonths"
+        ]
+      },
+      "BidHttp.History": {
+        "type": "object",
+        "properties": {
+          "late": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reworks": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "warrantyClaims": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "late",
+          "reworks",
+          "warrantyClaims"
+        ]
+      },
+      "CatalogHttp.FacilityRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "address",
+          "kind",
+          "name"
+        ]
+      },
+      "CatalogHttp.ElementRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "parentId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "location": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ]
+      },
+      "CatalogHttp.ContractorRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "BLOCKED"
+            ]
+          },
+          "workTypeIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "minItems": 1,
+            "maxItems": 500
+          },
+          "representativeId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "name",
+          "workTypeIds"
+        ]
+      },
+      "CatalogHttp.RuleRequest": {
+        "type": "object",
+        "properties": {
+          "triggerTypeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "requiredTypeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "BEFORE",
+              "AFTER"
+            ]
+          }
+        },
+        "required": [
+          "position",
+          "requiredTypeId",
+          "triggerTypeId"
+        ]
+      },
+      "CatalogHttp.ItemResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "CatalogHttp.ElementResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "parentId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          }
+        },
+        "required": [
+          "facilityId",
+          "id",
+          "name"
+        ]
+      },
+      "CatalogHttp.Name": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "CatalogHttp.CreatedResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "ChangeRequestHttp.DefectRequest": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "elementId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "volume": {
+            "type": "number"
+          },
+          "blocksWork": {
+            "type": "boolean"
+          },
+          "photoIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        },
+        "required": [
+          "description",
+          "elementId",
+          "photoIds",
+          "volume"
+        ],
+        "example": {
+          "description": "На откосе обнаружена трещина",
+          "elementId": 2,
+          "volume": 1,
+          "blocksWork": true,
+          "photoIds": [
+            1
+          ]
+        }
+      },
+      "ChangeRequestHttp.DecisionRequest": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "REJECTED",
+              "NEEDS_CLARIFICATION"
+            ]
+          },
+          "explanation": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "explanation"
+        ]
+      },
+      "ChangeRequestHttp.PublishRequest": {
+        "type": "object",
+        "properties": {
+          "workTypeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "estimatedDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "volume": {
+            "type": "number"
+          },
+          "tenderDeadline": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "estimatedDays",
+          "name",
+          "workTypeId"
+        ]
+      },
+      "ChangeRequestHttp.PublishedResponse": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "addedWorkId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "contractorId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "openedTenders": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/PlanHttp.Schedule"
+          }
+        },
+        "required": [
+          "addedWorkId",
+          "openedTenders",
+          "schedule",
+          "version"
+        ]
+      },
+      "ChangeRequestHttp.ChangeResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "projectId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sourceWorkId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "workCode": {
+            "type": "string"
+          },
+          "elementId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "authorId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "explanation": {
+            "type": "string",
+            "nullable": true
+          },
+          "proposedVolume": {
+            "type": "number",
+            "nullable": true
+          },
+          "blocksSourceWork": {
+            "type": "boolean"
+          },
+          "expertId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          }
+        },
+        "required": [
+          "authorId",
+          "blocksSourceWork",
+          "description",
+          "elementId",
+          "id",
+          "projectId",
+          "sourceWorkId",
+          "status",
+          "workCode"
+        ]
+      },
+      "ChangeRequestHttp.ReportedResponse": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "requestId"
+        ]
+      },
+      "MonitoringHttp.AlertResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "workId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "workCode": {
+            "type": "string"
+          },
+          "plannedEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "createdAt",
+          "id",
+          "plannedEnd",
+          "workCode",
+          "workId"
+        ]
+      },
+      "MonitoringHttp.StatusResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "works": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonitoringHttp.ExecutionResponse"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "version",
+          "works"
+        ]
+      },
+      "MonitoringHttp.ExecutionResponse": {
+        "type": "object",
+        "properties": {
+          "workId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "workCode": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "plannedStart": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "plannedEnd": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "status",
+          "workCode",
+          "workId"
+        ]
+      },
+      "MonitoringHttp.CompletionResponse": {
+        "type": "object",
+        "properties": {
+          "warranties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonitoringHttp.WarrantyResponse"
+            }
+          },
+          "contractorHistory": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/BidHttp.History"
+            }
+          }
+        },
+        "required": [
+          "contractorHistory",
+          "warranties"
+        ]
+      },
+      "MonitoringHttp.WarrantyResponse": {
+        "type": "object",
+        "properties": {
+          "workId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "workCode": {
+            "type": "string"
+          },
+          "contractorId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "acceptedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "warrantyUntil": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "late": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "late",
+          "workCode",
+          "workId"
+        ]
+      },
+      "MonitoringHttp.Claim": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "description"
+        ]
+      },
+      "MonitoringHttp.ClaimResponse": {
+        "type": "object",
+        "properties": {
+          "claimId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "claimId"
+        ]
+      },
+      "PlanHttp.Graph": {
+        "type": "object",
+        "properties": {
+          "works": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanHttp.Work"
+            }
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanHttp.Edge"
+            }
+          }
+        },
+        "required": [
+          "dependencies",
+          "works"
+        ]
+      },
+      "PlanHttp.Work": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "typeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "elementId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "volume": {
+            "type": "number"
+          },
+          "estimatedDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "type": "string"
+          },
+          "contractorId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          }
+        },
+        "required": [
+          "code",
+          "elementId",
+          "estimatedDays",
+          "id",
+          "name",
+          "status",
+          "typeId",
+          "volume"
+        ]
+      },
+      "PlanHttp.Edge": {
+        "type": "object",
+        "properties": {
+          "before": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "after": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "after",
+          "before"
+        ]
+      },
+      "PlanHttp.Slot": {
+        "type": "object",
+        "properties": {
+          "workId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "workCode": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string",
+            "format": "date"
+          },
+          "endExclusive": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "endExclusive",
+          "start",
+          "workCode",
+          "workId"
+        ]
+      },
+      "PlanHttp.Schedule": {
+        "type": "object",
+        "properties": {
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanHttp.Slot"
+            }
+          },
+          "criticalPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "finishExclusive": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "criticalPath",
+          "finishExclusive",
+          "slots"
+        ]
+      },
+      "RepairHttp.CreateProjectRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "defect": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "LOW",
+              "NORMAL",
+              "HIGH"
+            ]
+          },
+          "elementId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "workTypeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "volume": {
+            "type": "number"
+          },
+          "estimatedDays": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 3650
+          },
+          "requestedFinishOn": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "defect",
+          "elementId",
+          "estimatedDays",
+          "name",
+          "priority",
+          "volume",
+          "workTypeId"
+        ],
+        "example": {
+          "name": "Ремонт окна",
+          "defect": "Повреждён откос",
+          "priority": "NORMAL",
+          "elementId": 2,
+          "workTypeId": 1,
+          "volume": 1,
+          "estimatedDays": 2,
+          "requestedFinishOn": "2027-02-01"
+        }
+      },
+      "RepairHttp.ProjectPlanResponse": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "graph": {
+            "$ref": "#/components/schemas/PlanHttp.Graph"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/PlanHttp.Schedule"
+          }
+        },
+        "required": [
+          "graph",
+          "projectId",
+          "schedule",
+          "version"
+        ]
+      },
+      "RepairHttp.ReadyWorkResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "workCode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "versionNo": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "versionNo",
+          "workCode"
+        ]
+      },
+      "TenderHttp.CreateTenderRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "workIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "minItems": 1,
+            "maxItems": 500
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "deadline",
+          "name",
+          "workIds"
+        ],
+        "example": {
+          "name": "Ремонт откоса",
+          "workIds": [
+            2
+          ],
+          "deadline": "2027-01-15T10:00:00+03:00"
+        }
+      },
+      "TenderHttp.InvitationRequest": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accepted"
+        ]
+      },
+      "TenderHttp.OfferRequest": {
+        "type": "object",
+        "properties": {
+          "price": {
+            "type": "number",
+            "minimum": 0.01
+          },
+          "durationDays": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 3650
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "warrantyMonths": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "maximum": 600
+          }
+        },
+        "required": [
+          "durationDays",
+          "price",
+          "startDate",
+          "warrantyMonths"
+        ],
+        "example": {
+          "price": 30000,
+          "durationDays": 2,
+          "startDate": "2027-01-16",
+          "warrantyMonths": 12
+        }
+      },
+      "TenderHttp.TenderResponse": {
+        "type": "object",
+        "properties": {
+          "tenderId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "invitationCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "invitationCount",
+          "tenderId"
+        ]
+      },
+      "TenderHttp.RankingResponse": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BidHttp.RankedBid"
+            }
+          }
+        },
+        "required": [
+          "results",
+          "runId"
+        ]
+      },
+      "TenderHttp.InvitationResponse": {
+        "type": "object",
+        "properties": {
+          "tenderId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "deadline",
+          "name",
+          "status",
+          "tenderId"
+        ]
+      },
+      "TenderHttp.AwardResponse": {
+        "type": "object",
+        "properties": {
+          "price": {
+            "type": "number"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/PlanHttp.Schedule"
+          }
+        },
+        "required": [
+          "price",
+          "schedule"
+        ]
+      },
+      "TenderHttp.Winner": {
+        "type": "object",
+        "properties": {
+          "bidId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "justification": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "bidId"
+        ]
+      },
+      "TenderHttp.InvitationsResponse": {
+        "type": "object",
+        "properties": {
+          "invited": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "invited"
+        ]
+      },
+      "TenderHttp.BidResponse": {
+        "type": "object",
+        "properties": {
+          "bidId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "bidId"
+        ]
+      },
+      "WorkJournalHttp.EntryRequest": {
+        "type": "object",
+        "properties": {
+          "performedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "description": {
+            "type": "string"
+          },
+          "completedVolume": {
+            "type": "number"
+          },
+          "materials": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "description",
+          "performedOn"
+        ]
+      },
+      "WorkJournalHttp.UploadRequest": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PHOTO",
+              "ACT",
+              "TEST_REPORT"
+            ]
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "mediaType": {
+            "type": "string"
+          },
+          "base64": {
+            "type": "string",
+            "format": "byte",
+            "maxLength": 27962028
+          }
+        },
+        "required": [
+          "base64",
+          "fileName",
+          "kind",
+          "mediaType"
+        ],
+        "example": {
+          "kind": "ACT",
+          "fileName": "act.txt",
+          "mediaType": "text/plain",
+          "base64": "YWN0"
+        }
+      },
+      "WorkJournalHttp.JournalResponse": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkJournalHttp.EntryResponse"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkJournalHttp.EvidenceResponse"
+            }
+          }
+        },
+        "required": [
+          "entries",
+          "evidence"
+        ]
+      },
+      "WorkJournalHttp.EntryResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "performedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "description": {
+            "type": "string"
+          },
+          "volume": {
+            "type": "number",
+            "nullable": true
+          },
+          "materials": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "description",
+          "id",
+          "performedOn"
+        ]
+      },
+      "WorkJournalHttp.EvidenceResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "mediaType": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fileName",
+          "id",
+          "kind",
+          "mediaType"
+        ]
+      },
+      "WorkJournalHttp.EntryCreatedResponse": {
+        "type": "object",
+        "properties": {
+          "entryId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "entryId"
+        ]
+      },
+      "WorkJournalHttp.EvidenceCreatedResponse": {
+        "type": "object",
+        "properties": {
+          "evidenceId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "evidenceId"
+        ]
+      },
+      "ChangeRequestClarification": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "volume": {
+            "type": "number"
+          },
+          "blocksWork": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "description",
+          "volume"
+        ],
+        "example": {
+          "description": "Уточнённая глубина трещины",
+          "volume": 1,
+          "blocksWork": true
+        }
+      },
+      "CatalogContractorUpdate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "BLOCKED"
+            ]
+          },
+          "workTypeIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "minItems": 1,
+            "maxItems": 500
+          },
+          "representativeId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "workTypeIds"
+        ]
+      },
+      "ApiError": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      }
+    }
+  }
+}

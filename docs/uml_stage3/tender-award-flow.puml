@@ -1,0 +1,51 @@
+@startuml
+title РемКомСтрой — U2 · Провести тендер / рейтинг и назначение победителя
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam maxMessageSize 235
+hide footbox
+actor "Администратор" as Admin
+participant TenderApiImpl as Api #E8F0FB
+participant TenderServiceImpl as Service #E5F3EE
+participant TenderRepositoryImpl as Tender #FFF4DC
+participant Stage2RepositoryImpl as Adapter #FFF4DC
+participant EntityManager as JPA #F2ECFA
+database PostgreSQL as DB
+participant BidRanking as Ranking #E5F3EE
+participant RepairRepository as Repair #FFF4DC
+
+Admin -> Api : Рассчитать рейтинг предложений\nrankBids(tenderId, weights)
+Api -> Service : rankBids(actor, tenderId, weights)
+group Транзакция расчёта
+  Service -> Tender : lockTender(tenderId)
+  Service -> Tender : findOffers(tenderId)
+  Tender -> Adapter : tenderOffers(tenderId)
+  Adapter -> JPA : createNativeQuery(sql)\nsetParameter(…).getResultList()
+  JPA -> DB : SELECT … FROM tender_bids(?)
+  DB --> JPA : строки предложений
+  JPA --> Adapter : List<Object[]>
+  Adapter --> Tender : List<BidOffer>
+  Tender --> Service : List<BidOffer>
+  Service -> Tender : findBidContractors(bidIds)
+  Service -> Tender : loadContractorHistory(tenderId)
+  Service -> Ranking : rank(latestOffers, histories, weights)
+  Ranking --> Service : места и снимок расчёта
+  Service -> Tender : saveRankingRun(run)
+  Service -> Tender : saveRanksForReview(tenderId, ranking)
+end
+Admin -> Api : Проверить влияние выбора на план\npreviewAward(tenderId, bidId)
+Api -> Service : previewAward(actor, tenderId, bidId)
+Service --> Api : RepairPlan
+Admin -> Api : Утвердить победителя\nselectWinner(tenderId, bidId, justification)
+Api -> Service : selectWinner(actor, tenderId, bidId, justification)
+group Транзакция назначения
+  Service -> Repair : lockProject(projectId)
+  Service -> Tender : lockTender(tenderId)
+  alt Актуальная версия, рейтинг готов, выбор обоснован
+    Service -> Tender : closeWithWinner(tenderId, bidId, justification)
+    Service -> Repair : assignWorks(workIds, contractorId)
+  else Нарушены условия выбора
+    Api --> Admin : Назначение отклонено
+  end
+end
+@enduml

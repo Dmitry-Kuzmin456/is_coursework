@@ -1,0 +1,79 @@
+@startuml
+title РемКомСтрой — слой бизнес-логики
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam ArrowColor #42546D
+hide circle
+hide empty members
+
+package "Основные сценарии" as CoreServices {
+  interface RepairService #E5F3EE {
+    +createRequest()
+    +approvePlan()
+    +startWork()
+  }
+  class RepairServiceImpl #F6F8FC
+  RepairServiceImpl ..|> RepairService
+  interface TenderService #E5F3EE {
+    +submitBid()
+    +rankBids()
+    +selectWinner()
+  }
+  class TenderServiceImpl #F6F8FC
+  TenderServiceImpl ..|> TenderService
+  interface ChangeRequestService #E5F3EE {
+    +reportDefect()
+    +review()
+    +publishChange()
+  }
+  class ChangeRequestServiceImpl #F6F8FC
+  ChangeRequestServiceImpl ..|> ChangeRequestService
+  interface AcceptanceService #E5F3EE {
+    +submitForAcceptance()
+    +acceptWork()
+    +closeProject()
+  }
+  class AcceptanceServiceImpl #F6F8FC
+  AcceptanceServiceImpl ..|> AcceptanceService
+}
+
+package "Доступ и сопровождение" as SupportServices {
+  interface AuthService #E5F3EE {
+    +signIn()
+    +resetPassword()
+  }
+  class AuthServiceImpl #F6F8FC
+  AuthServiceImpl ..|> AuthService
+  interface AccessService #E5F3EE {
+    +requireActor()
+    +requireWorkOwner()
+  }
+  class AccessServiceImpl #F6F8FC
+  AccessServiceImpl ..|> AccessService
+  interface CatalogService #E5F3EE {
+    +createFacility()
+    +saveRule()
+  }
+  class CatalogServiceImpl #F6F8FC
+  CatalogServiceImpl ..|> CatalogService
+  interface WorkJournalService #E5F3EE {
+    +append()
+    +upload()
+  }
+  class WorkJournalServiceImpl #F6F8FC
+  WorkJournalServiceImpl ..|> WorkJournalService
+  interface MonitoringService #E5F3EE {
+    +scanDelays()
+    +completion()
+  }
+  class MonitoringServiceImpl #F6F8FC
+  MonitoringServiceImpl ..|> MonitoringService
+}
+
+RepairService -[hidden]down-> AuthServiceImpl
+AcceptanceService -[hidden]down-> MonitoringServiceImpl
+@enduml

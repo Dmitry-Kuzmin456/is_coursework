@@ -1,0 +1,57 @@
+@startuml
+title РемКомСтрой — общая диаграмма классов
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam ArrowColor #42546D
+hide circle
+hide empty members
+
+package "REST API" {
+  interface RepairApi #E8F0FB
+  class RepairApiImpl #E8F0FB
+  interface AcceptanceApi #E8F0FB
+  class AcceptanceApiImpl #E8F0FB
+  interface AuthApi #E8F0FB
+  class AuthApiImpl #E8F0FB
+  RepairApiImpl ..|> RepairApi
+  AcceptanceApiImpl ..|> AcceptanceApi
+  AuthApiImpl ..|> AuthApi
+}
+package "Бизнес-логика" {
+  interface RepairService #E5F3EE
+  class RepairServiceImpl #E5F3EE
+  interface AcceptanceService #E5F3EE
+  class AcceptanceServiceImpl #E5F3EE
+  interface AuthService #E5F3EE
+  class AuthServiceImpl #E5F3EE
+  RepairServiceImpl ..|> RepairService
+  AcceptanceServiceImpl ..|> AcceptanceService
+  AuthServiceImpl ..|> AuthService
+}
+package "Хранение" {
+  interface RepairRepository #F2ECFA
+  class RepairRepositoryImpl #FFF4DC
+  interface AcceptanceRepository #F2ECFA
+  class Stage2RepositoryImpl #FFF4DC
+  interface CredentialRepository #F2ECFA
+  class CredentialRepositoryImpl #FFF4DC
+  RepairRepositoryImpl ..|> RepairRepository
+  Stage2RepositoryImpl ..|> AcceptanceRepository
+  CredentialRepositoryImpl ..|> CredentialRepository
+}
+interface EntityManager <<JPA>> #F2ECFA
+
+RepairApiImpl -down-> RepairService
+AcceptanceApiImpl -down-> AcceptanceService
+AuthApiImpl -down-> AuthService
+RepairServiceImpl -down-> RepairRepository
+AcceptanceServiceImpl -down-> AcceptanceRepository
+AuthServiceImpl -down-> CredentialRepository
+RepairRepositoryImpl -down-> EntityManager
+Stage2RepositoryImpl -down-> EntityManager
+CredentialRepositoryImpl .down.> EntityManager
+@enduml

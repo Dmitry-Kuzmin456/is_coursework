@@ -1,0 +1,7 @@
+embed-server --std-out=echo
+deploy /opt/remkomstroy/artifacts/postgresql.jar --name=postgresql.jar --force
+if (outcome != success) of /subsystem=datasources/data-source=RemKomStroy:read-resource
+    /subsystem=datasources/data-source=RemKomStroy:add(jndi-name=java:/jdbc/RemKomStroy,driver-name=postgresql.jar,connection-url=jdbc:postgresql://db:5432/remkomstroy,user-name=remkomstroy,password=${env.POSTGRES_PASSWORD},jta=true,enabled=true)
+end-if
+deploy /opt/remkomstroy/artifacts/remkomstroy.war --force
+stop-embedded-server

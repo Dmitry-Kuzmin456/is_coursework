@@ -1,0 +1,90 @@
+@startuml
+title РемКомСтрой — принять этап ремонта
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam ArrowColor #42546D
+hide empty members
+
+class AcceptanceApiImpl #E8F0FB {
+  +submitForAcceptance(projectId, workCode, evidenceIds)
+  +returnForRework(projectId, workCode, remarks, deadline)
+  +acceptWork(projectId, workCode): AcceptanceSummary
+  +closeProject(projectId)
+}
+class AcceptanceServiceImpl #E5F3EE {
+  +submitForAcceptance(actor, projectId, workCode, evidenceIds)
+  +returnForRework(actor, projectId, workCode, remarks, deadline)
+  +acceptWork(actor, projectId, workCode): AcceptanceSummary
+  +closeProject(actor, projectId)
+}
+interface AcceptanceRepository <<Repository>> #FFF4DC {
+  +registerRework(workId, expertId, remarks, deadline)
+  +acceptWork(workId, expertId): AcceptanceSummary
+}
+class Stage2RepositoryImpl <<Adapter>> #FFF4DC
+interface RepairRepository #FFF4DC {
+  +lockProject(projectId): RepairProject
+  +findCurrentWork(projectId, workCode): RepairWork
+  +loadGraph(projectId, version): WorkGraph
+  +updateWorkStatus(workId, expected, target)
+  +updateProjectStatus(projectId, expected, target)
+}
+interface WorkScheduleRepository #FFF4DC {
+  +recordWorkFinish(workId, finishedAt)
+  +clearWorkFinish(workId)
+}
+class AcceptancePolicy #E5F3EE {
+  +checkSubmission(work, graph, entries, evidence)
+  +checkExpertReview(work, graph)
+  +checkProjectClosure(graph)
+}
+interface WorkJournalRepository #FFF4DC {
+  +findEntries(workId): List<WorkLogEntry>
+}
+interface SubmissionRepository #FFF4DC {
+  +loadEvidence(workId, evidenceIds): List<WorkEvidence>
+  +saveSubmission(workId, actorId, evidenceIds): AcceptanceSubmission
+}
+class AcceptanceSubmission #F6F8FC {
+  +id: long
+  +submittedBy: long
+  +submittedAt: Instant
+}
+class WorkEvidence #F6F8FC
+class AcceptanceSummary <<DTO>> #F6F1FB {
+  +projectId: long
+  +versionNo: int
+  +acceptedCount: long
+  +remainingCount: long
+  +readyToClose: boolean
+  +unlockedWorks: List<Long>
+}
+class Acceptance #F6F8FC {
+  +id: long
+  +acceptanceDate: LocalDate
+  +result: AcceptanceResult
+  +remarks: String
+  +correctionDeadline: LocalDate
+  +expertId: long
+}
+class RepairWork #F6F8FC
+
+AcceptanceApiImpl --> AcceptanceServiceImpl
+AcceptanceServiceImpl --> AcceptanceRepository
+Stage2RepositoryImpl ..|> AcceptanceRepository
+AcceptanceServiceImpl --> WorkScheduleRepository
+AcceptanceServiceImpl --> SubmissionRepository
+AcceptanceServiceImpl --> WorkJournalRepository
+SubmissionRepository ..> AcceptanceSubmission
+AcceptanceServiceImpl --> AcceptancePolicy
+AcceptanceServiceImpl --> RepairRepository
+Stage2RepositoryImpl ..> AcceptanceSummary : возвращает
+Stage2RepositoryImpl ..> Acceptance : создаёт в БД
+Acceptance "0..*" --> "1" RepairWork : проверяемая работа
+AcceptanceSubmission "0..*" --> "1" RepairWork
+AcceptanceSubmission "0..*" -- "0..*" WorkEvidence
+
+@enduml
